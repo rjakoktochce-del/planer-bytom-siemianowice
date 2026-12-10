@@ -201,7 +201,9 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .dl.ok{background:light-dark(#d9f2e3,#173a26);color:light-dark(#0b6b3a,#8fe0b0)}.dl.warn{background:var(--xf);color:light-dark(#7a5a00,#f1dfa0)}.dl.late{background:var(--red);color:#fff}
 .lvon{color:light-dark(#0b6b3a,#8fe0b0);font-weight:700}#live{flex-basis:100%}
 .pt.mid i{left:-6px;top:-6px;width:12px;height:12px;border-width:3px}.pt.mid span{display:none}.pt.mid.lab span,.pt.mid[aria-pressed=true] span{display:flex}
-.pt.mid::before{left:-14px;top:-14px;width:28px;height:28px}.pop li.rt{grid-template-columns:auto minmax(0,1fr)}.map .pt.far{opacity:.35!important}.plive{border:1px solid var(--line);border-radius:10px;padding:2px 8px 6px;margin:6px 0;background:light-dark(#f2faf5,#16261d)}.plive .dl{font-size:10.5px}.map .pt.mid.on i{border-color:var(--red)}.pop .dl{margin-left:4px}
+.pt.mid::before{left:-14px;top:-14px;width:28px;height:28px}.pop li.rt{grid-template-columns:auto minmax(0,1fr)}.map .pt.far{opacity:.35!important}.dl.early{background:light-dark(#dbeafe,#1e2a44);color:light-dark(#1f4fbf,#9cc0ff)}
+.deps li.dk{cursor:pointer;border-radius:8px}.deps li.dk:hover,.deps li.dk.on{background:var(--chip)}.deps li.dk u{color:var(--red);text-decoration:none;font-weight:700;white-space:nowrap}
+.deps li.dkm{display:block;border-top:0;padding:0 0 10px}.deps li.dkm .acts{margin-top:6px;font-size:13.5px}.plive{border:1px solid var(--line);border-radius:10px;padding:2px 8px 6px;margin:6px 0;background:light-dark(#f2faf5,#16261d)}.plive .dl{font-size:10.5px}.map .pt.mid.on i{border-color:var(--red)}.pop .dl{margin-left:4px}
 @media(max-width:640px){.map .pop{position:fixed;left:8px!important;right:8px!important;bottom:8px!important;top:auto!important;transform:none!important;width:auto;max-height:55vh;z-index:60;box-shadow:0 -6px 30px #0006;font-size:13.5px}
  .map .pop .px{min-width:44px;min-height:44px;font-size:26px}}
 </style>
@@ -220,7 +222,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 22:40 · <span id="rzinfo"></span></small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 22:55 · <span id="rzinfo"></span></small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -684,9 +686,9 @@ const SNm=()=>S.stop===BY?'Siemianowice':S.stop;
 const ckey=c=>c.s+'|'+c.e+'|'+c.legs.map(l=>l.line).join('+');
 let selStop=null;
 function stopDeps(dir=S.dir){const all=RZ?rapDay(S.stop,dir,S.day):build(S.stop,dir,S.day),seen=new Set(),out=[];
- all.forEach(c=>c.legs.forEach(l=>{if(l.t==='w')return;const st=cn(l.from),k=st+l.line+l.dep;if(seen.has(k))return;seen.add(k);out.push({stop:st,from:l.from,line:l.line,to:l.to,t:l.dep,arr:l.arr})}));
+ all.forEach(c=>c.legs.forEach(l=>{if(l.t==='w')return;const st=cn(l.from),k=st+l.line+l.dep;if(seen.has(k))return;seen.add(k);out.push({stop:st,from:l.from,line:l.line,to:l.to,t:l.dep,arr:l.arr,mode:l.t})}));
  const st=dir==='do'?STA:STA.slice().reverse();
- TR[dir].filter(t=>t[2]==='a'||S.day==='w').forEach(([ln,ts])=>{const v=ts.split(' ').map(toM);v.slice(0,4).forEach((m,i)=>{const s0=cn(st[i]),k=s0+ln+m;if(seen.has(k))return;seen.add(k);out.push({stop:s0,from:st[i],line:ln,to:st[4],t:m,arr:v[4]})})});
+ TR[dir].filter(t=>t[2]==='a'||S.day==='w').forEach(([ln,ts])=>{const v=ts.split(' ').map(toM);v.slice(0,4).forEach((m,i)=>{const s0=cn(st[i]),k=s0+ln+m;if(seen.has(k))return;seen.add(k);out.push({stop:s0,from:st[i],line:ln,to:st[4],t:m,arr:v[4],mode:'k'})})});
  return out}
 function renderMap(P){const M=$('#map');
  if(!M.dataset.ok){M.innerHTML='<svg class="base" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><svg class="rt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="pts"></div>';M.dataset.ok=1;
@@ -716,8 +718,9 @@ function renderMap(P){const M=$('#map');
  $('#stages').innerHTML=stg||'<p class="empty">Wybierz połączenie nad mapą.</p>';
  const today=isToday(),n=nowM(),base=S.t;
  const depList=dir=>stopDeps(dir).filter(o=>o.stop===selStop&&o.t>=base).sort((a,b)=>a.t-b.t).slice(0,6);
- const li=o=>{const m=o.t-n;return`<li><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><div><b><span class="tt">${fmt(o.t)}</span>${today&&m>=0?` <small>${m<60?'za '+m+' min':'za '+dur(m)}</small>`:''}</b><span>→ ${esc(o.to)} · ${fmt(o.arr)}</span></div><a href="${esc(jd(o.from,o.to,o.t))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>`};
- const sec=(dir,lab)=>{const d=depList(dir);return d.length?`<h4 class="dh">${lab}</h4><ul class="deps">${d.map(li).join('')}</ul>`:''};
+ const dLeg=o=>({t:o.mode||'b',line:o.line,from:o.from,to:o.to,dep:o.t,arr:o.arr});
+ const li=o=>{const m=o.t-n,lg=dLeg(o),k=o.from+'|'+o.line+'|'+o.t,op=S.dkOpen===k;return`<li class="dk${op?' on':''}" data-dk="${esc(k)}" title="Pokaż trasę na mapce"><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><div><b><span class="tt">${fmt(o.t)}</span>${liveTag(lg)}${today&&m>=0?` <small>${m<60?'za '+m+' min':'za '+dur(m)}</small>`:''}</b><span>→ ${esc(o.to)} · ${fmt(o.arr)}${realArr(lg)} · <u>${op?'ukryj mapkę ↑':'mapka ↓'}</u></span></div><a href="${esc(jd(o.from,o.to,o.t))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>${op?`<li class="dkm"><div class="inl">${miniMap({legs:[lg],s:o.t,e:o.arr})}<div class="acts">${czA(o.from)}</div></div></li>`:''}`};
+ const sec=(dir,lab)=>{const d=depList(dir);liveQueue(d.map(o=>({legs:[dLeg(o)]})));return d.length?`<h4 class="dh">${lab}</h4><ul class="deps">${d.map(li).join('')}</ul>`:''};
  const order=S.dir==='do'?[['do','W stronę Siemianowic'],['z','W stronę Bytomia']]:[['z','W stronę Bytomia'],['do','W stronę Siemianowic']];
  $('#stopP').innerHTML=`<h3>${esc(selStop)}</h3><p class="note" style="margin:0 0 4px">Odjazdy od ${fmt(base)} · ${DAYN[S.day]} · dotknij innego przystanku na mapie</p>`+(order.map(([d,l])=>sec(d,l)).join('')||'<p class="empty">Brak kolejnych odjazdów z tego przystanku.</p>');}
 let lastP=null;
@@ -1014,7 +1017,7 @@ const GRP={};[[BY,BYK],['Chorzów Batory',CBP],['Chorzów Miasto',CR],['Chorzów
 function nodeDeps(n){const g=GRP[n]||[n],out=[],seen=new Set();
  for(const tr of tripsFor(S.day)){for(let i=0;i<tr.st.length-1;i++){const[s0,t,e]=tr.st[i];if(!g.includes(s0)||t<S.t)continue;
    const rest=tr.st.slice(i+1).map(x=>x[0]);const dir=rest.some(x=>x===BY||x===BYK)?'b':rest.some(x=>x===RY||x===SL||x===SK)?'s':'o';
-   const end=tr.st[tr.st.length-1],k=tr.line+'|'+t+'|'+s0+'|'+end[0];if(!seen.has(k)){seen.add(k);out.push({line:tr.line,t,est:e===2,from:s0,to:end[0],arr:end[1],ae:!!end[2],dir,dest:tr.dest})}break}}
+   const end=tr.st[tr.st.length-1],k=tr.line+'|'+t+'|'+s0+'|'+end[0];if(!seen.has(k)){seen.add(k);out.push({line:tr.line,t,est:e===2,from:s0,to:end[0],arr:end[1],ae:!!end[2],dir,dest:tr.dest,mode:tr.t})}break}}
  return out.sort((a,b)=>a.t-b.t)}
 const RJ={'Rozbark Siemianowicka':'2642','Rozbark Obwodnica':'11206','Rozbark Zakłady Orzeł Biały':'4640','Rozbark Park Przemysłowy':'11201','Brzeziny Śl. Stare Osiedle':'4641','Brzeziny Śl. Harcerska':'347',
  'Michałkowice Bytomska Ogródki':'5321','Michałkowice Bytomska':'1681','Michałkowice Kościelna':'1668','Michałkowice Pl. 11 Listopada':'5318','Michałkowice Urząd Miasta':'1674','Siemianowice Michałkowicka':'2986',
@@ -1029,7 +1032,7 @@ function popAll(n){const L=SDEP[n];if(!L)return'';const t0=S.t;
  return`<h5>Wszystkie linie na przystanku${S.day!=='w'?' (rozkład dnia roboczego)':''}</h5><ul>${rows.map(([ln,dest,t])=>`<li><span class="ln" style="background:${col(ln)}">${esc(ln)}</span><b class="tt">${t.map(fmt).join(' ')}</b><span>→ ${esc(sh(dest))}</span></li>`).join('')||'<li><span>brak kolejnych odjazdów</span></li>'}</ul>`}
 function showPop(mapEl,n){mapEl.querySelectorAll('.pop').forEach(x=>x.remove());const btn=[...mapEl.querySelectorAll('[data-stop]')].find(b=>b.dataset.stop===n);if(!btn)return;
  const x=parseFloat(btn.style.left),y=parseFloat(btn.style.top),now=nowM(),today=isToday(),d=nodeDeps(n);
- const sec=(k,lab)=>{const l=d.filter(o=>o.dir===k).slice(0,8);return l.length?`<h5>${lab}</h5><ul>${l.map(o=>{const m=o.t-now;return`<li><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><b class="tt">${o.est?'~':''}${fmt(o.t)}</b><span>→ ${esc(sh(o.to))} ${o.ae?'~':''}${fmt(o.arr)}${o.dest&&o.dest!==o.to?' (kier. '+esc(sh(o.dest))+')':''}${today&&m>=0&&m<120?` · <em>za ${m} min</em>`:''}</span></li>`}).join('')}</ul>`:''};
+ const sec=(k,lab)=>{const l=d.filter(o=>o.dir===k).slice(0,8);return l.length?`<h5>${lab}</h5><ul>${l.map(o=>{const m=o.t-now;return`<li><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><b class="tt">${o.est?'~':''}${fmt(o.t)}</b><span>${liveTag({t:o.mode||'b',line:o.line,from:o.from,dep:o.t})}→ ${esc(sh(o.to))} ${o.ae?'~':''}${fmt(o.arr)}${realArr({t:o.mode||'b',line:o.line,from:o.from,dep:o.t,arr:o.arr})}${o.dest&&o.dest!==o.to?' (kier. '+esc(sh(o.dest))+')':''}${today&&m>=0&&m<120?` · <em>za ${m} min</em>`:''}</span></li>`}).join('')}</ul>`:''};
  d.forEach(o=>{if(o.dir==='o')o.dir='o:'+o.to});const ends=[...new Set(d.filter(o=>o.dir.startsWith('o:')).map(o=>o.dir))];const body=sec('b','W stronę Bytomia')+sec('s','W stronę Siemianowic')+ends.map(k=>sec(k,'W stronę: '+sh(k.slice(2)))).join('');
  const p=document.createElement('div');p.className='pop';p.setAttribute('role','dialog');
  p.innerHTML=`<div class="ph"><b>${esc(n)}</b><button type="button" class="px" aria-label="Zamknij">×</button></div><p class="pn">Od ${fmt(S.t)} · ${DAYN[S.day]} · ${czA(n)}</p>${popRoutes(n)}${body||'<p class="pn">Brak kolejnych odjazdów z tego przystanku.</p>'}${popAll(n)}${RJ[n]?`<p class="pn" style="margin-top:8px"><a href="https://rj.transportgzm.pl/v2/rozklady/przystanek/stop/${RJ[n]}/" target="_blank" rel="noopener">Pełny rozkład przystanku – wszystkie linie ↗</a></p>`:''}`;
@@ -1057,6 +1060,7 @@ document.querySelector('main').addEventListener('click',e=>{const b=e.target.clo
  S.open=S.open===k?null:k;render();
  if(S.open){const li=[...document.querySelectorAll('.cr')].find(x=>x.dataset.m===k);const m=li&&li.parentElement.querySelector('.rowmap');if(m){try{m.scrollIntoView({block:'nearest'})}catch(_){}}}});
 window.addEventListener('resize',()=>requestAnimationFrame(declutterAll));
+$('#stopP').addEventListener('click',e=>{if(e.target.closest('a,.map'))return;const li=e.target.closest('[data-dk]');if(!li)return;S.dkOpen=S.dkOpen===li.dataset.dk?null:li.dataset.dk;renderMap(lastP);requestAnimationFrame(declutterAll)});
 window.addEventListener('hashchange',()=>{fromHash();render()});
 if(!isToday()||nowM()>=1380||nowM()<240){S.follow=false;S.t=S.dir==='do'?toM('06:00'):toM('15:00')}
 /* ---- opóźnienia na żywo (SDIP GZM) – tylko w aplikacji na komputerze ---- */
@@ -1149,11 +1153,11 @@ function liveFor(l){if(!LV.on||l.t==='w'||!isToday())return null;
  const c=LV.cache[lvName(l.from)];if(!c||!c.deps)return null;const L=String(l.line).toUpperCase();let best=null;
  for(const d of c.deps){if(d.line!==L)continue;const dl=d.pred-l.dep;if(dl<-3||dl>20)continue;if(best==null||Math.abs(dl)<Math.abs(best))best=dl}return best}
 function liveNum(l){const d=liveFor(l);return typeof d==='number'?d:0}
-function realArr(l){const d=liveNum(l);return d>0?`<span class="dl late" title="Rzeczywisty przyjazd z uwzględnieniem opóźnienia na żywo">przyj. ${fmt(l.arr+d)}</span>`:''}
-function realEnd(c){let d=0;for(let i=c.legs.length-1;i>=0;i--){if(c.legs[i].t!=='w'){d=liveNum(c.legs[i]);break}}return d>0?`<span class="dl late" title="Rzeczywisty przyjazd z uwzględnieniem opóźnienia na żywo">przyjazd ${fmt(c.e+d)}</span>`:''}
+function realArr(l){const d=liveNum(l);return d?`<span class="dl ${d>0?'late':'early'}" title="Rzeczywisty przyjazd wg danych na żywo">przyj. ${fmt(l.arr+d)}</span>`:''}
+function realEnd(c){let d=0;for(let i=c.legs.length-1;i>=0;i--){if(c.legs[i].t!=='w'){d=liveNum(c.legs[i]);break}}return d?`<span class="dl ${d>0?'late':'early'}" title="Rzeczywisty przyjazd wg danych na żywo">przyjazd ${fmt(c.e+d)}</span>`:''}
 function liveTag(l){const d=liveFor(l);if(d==null)return'';const src=l.t==='k'?'Portal Pasażera PKP PLK':'tablice SDIP GZM';
  if(d==='X')return`<span class="dl late" title="${src}">odwołany</span>`;
- return`<span class="dl ${d>=3?'late':d>0?'warn':'ok'}" title="Opóźnienie wg: ${src}">${d>0?'+'+d+' min':d<0?'wcześniej '+(-d)+' min':'o czasie'}</span>`}
+ return`<span class="dl ${d>=3?'late':d>0?'warn':d<0?'early':'ok'}" title="Odjazd wg: ${src}">${d>0?'+'+d+' min · odj. '+fmt(l.dep+d):d<0?(-d)+' min wcześniej · odj. '+fmt(l.dep+d):'o czasie'}</span>`}
 function liveStatus(st){const el=$('#live');if(!el)return;let h='';
  if(LV.on)h=`<span class="lvon">● na żywo${LV.mode==='proxy'?' (autobusy i tramwaje)':''}</span> ${LV.busy?'pobieram opóźnienia…':LV.last?'opóźnienia z '+fmt(nowM()-Math.round((Date.now()-LV.last)/60000))+(LV.err?' · błąd: '+esc(LV.err):''):'opóźnienia pojawią się przy najbliższych autobusach, tramwajach i pociągach'}`;
  else if(LV.d&&LV.d.childProcess)h=st==='denied'?`Opóźnienia na żywo wyłączone <button class="tg" data-lv="manage">Uprawnienia</button>`:st==='unavailable'?'Opóźnienia na żywo niedostępne na tym koncie':`<button class="tg" data-lv="enable">Włącz opóźnienia na żywo</button>`;
