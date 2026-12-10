@@ -222,7 +222,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 22:55 · <span id="rzinfo"></span></small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 23:05 · <span id="rzinfo"></span></small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -663,13 +663,13 @@ const MK22=['Siemianowice Kopalniana','Siemianowice Korfantego','Bytków Kapicy'
 const P663=['Siemianowice Michałkowicka','Michałkowice Urząd Miasta','Michałkowice Pl. 11 Listopada','Michałkowice Kościół','Michałkowice Park Górnik','Bytków Watoły','Bytków Kościół','Węzłowiec Jagiełły','Węzłowiec Centrum Handlowe','Bytków Osiedle Chemik','Chorzów Stary Węzłowiec','Chorzów Stary Dom Pomocy','Chorzów Stary Bożogrobców','Chorzów Stary Plac Piastowski','Chorzów Stary Szyb Prezydent','Chorzów Stadion Śląski','Klimzowiec Wojska Polskiego','Klimzowiec Racławicka','Chorzów Racławicka OPS'];
 const BRZ='Brzeziny Śl. Skrzyżowanie',BYT=['Bytom Pogoda','Bytom Plac Sobieskiego','Bytom Strzelców Bytomskich'];
 const ST={[BY]:[12,14,'r'],'Brzeziny Śląskie':[44,8,'r'],'Dąbrówka Wielka':[58,21,'r'],'Bańgów Zachodnia':[86,18,'l'],[SL]:[63,38,'l'],[RY]:[80,46,'b'],[SK]:[62,62,'b'],
- 'Chorzów Stary':[26,35,'r'],'Chorzów Miasto':[31,54,'r'],'Chorzów Uniwersytet':[21,70,'r'],'Chorzów Batory':[10,85,'r'],'Katowice':[60,88,'r']};
+ 'Chorzów Stary':[26,35,'r'],'Chorzów Miasto':[31,54,'r'],'Chorzów Uniwersytet':[21,70,'r'],'Chorzów Batory':[10,85,'r'],'Katowice':[60,88,'r'],'Bytom Zamłynie':[5,25,'r'],'Szombierki Kościół':[3,44,'r']};
 const MID_MAP=['Bytom Strzelców Bytomskich','Bytom Plac Sobieskiego','Bytom Pogoda',...MID_O.map(x=>x[0])];
 MID_MAP.forEach((n,i)=>{const f=(i+1)/(MID_MAP.length+1);ST[n]=[+(12+(63-12)*f).toFixed(2),+(14+(38-14)*f).toFixed(2),'b',1]});
 const CAN={'Bytom':BY,'Ch. Batory Dworzec PKP':'Chorzów Batory','Ch. Stary Dworzec PKP':'Chorzów Stary','Chorzów Rynek':'Chorzów Miasto','Katowice Pl. Wolności':'Katowice','Katowice Sądowa':'Katowice'};
 const cn=x=>CAN[x]||x;
 const RAIL=[BY,'Chorzów Stary','Chorzów Miasto','Chorzów Uniwersytet','Chorzów Batory','Katowice'];
-const LN=[{n:'91',c:'#d93a26',p:[BY,...MID_MAP,SL,RY]},{n:'KŚ',c:'#0b6b3a',p:RAIL.slice(0,5),lab:'KŚ S8/S9/S82'},{n:'S1',c:'#0b6b3a',p:['Chorzów Batory','Katowice'],dash:1,lab:'S1 do Katowic'},
+const LN=[{n:'Szombierki',c:'#b5651d',p:[BY,'Bytom Zamłynie','Szombierki Kościół'],lab:'Zamłynie / Szombierki (tram. 2, 5, 9, 30 · aut. 118, 146, 183, 227, M21, 127)'},{n:'91',c:'#d93a26',p:[BY,...MID_MAP,SL,RY]},{n:'KŚ',c:'#0b6b3a',p:RAIL.slice(0,5),lab:'KŚ S8/S9/S82'},{n:'S1',c:'#0b6b3a',p:['Chorzów Batory','Katowice'],dash:1,lab:'S1 do Katowic'},
  {n:'74',c:'#0a9fb0',p:['Chorzów Batory',...CHB,'Chorzów Miasto','Chorzów Liceum Katolickie','Chorzów Stary Szyb Prezydent','Chorzów Stary Plac Piastowski',...CHS.slice(2),'Michałkowice Pl. 11 Listopada','Michałkowice Urząd Miasta','Siemianowice Michałkowicka','Siemianowice Nowy Świat',SL,RY],o:1.2},
  {n:'22',c:'#8a5a33',p:['Chorzów Stary',...MK22.slice().reverse(),'Siemianowice Hutnicza',SK]},
  {n:'663',c:'#0a9fb0',p:['Chorzów Batory',...P663.slice().reverse(),'Siemianowice Nowy Świat',SL,RY],dash:1,o:-1.2},
@@ -679,7 +679,7 @@ const LN=[{n:'91',c:'#d93a26',p:[BY,...MID_MAP,SL,RY]},{n:'KŚ',c:'#0b6b3a',p:RA
  {n:'M25',c:'#1f5fd6',p:['Bańgów Zachodnia','Bańgów Przychodnia','Bańgów Krupanka','Bańgów Zwycięstwa','Siemianowice Strzelnica','Siemianowice Urząd Skarbowy',SL,SK,'Katowice'],o:.8,lab:'M25 / 43 / 27'}];
 LN.forEach(l=>{let last=-1;l.p.forEach((n,i)=>{if(!ST[n])return;if(last>=0&&i-last>1){const A=ST[l.p[last]],B=ST[n],k=i-last;
  for(let j=last+1;j<i;j++){if(ST[l.p[j]])continue;const f=(j-last)/k;ST[l.p[j]]=[+(A[0]+(B[0]-A[0])*f).toFixed(2),+(A[1]+(B[1]-A[1])*f).toFixed(2),'b',1]}}last=i})});
-const grpOf=l=>/^S|KŚ/.test(l)?'RAIL':({'185':'185/85','85':'185/85','42':'185/85','148':'185/85','43':'M25','27':'M25'}[l]||l);
+const grpOf=l=>/^S\d|KŚ/.test(l)?'RAIL':({'2':'Szombierki','3':'Szombierki','5':'Szombierki','9':'Szombierki','30':'Szombierki','118':'Szombierki','146':'Szombierki','183':'Szombierki','227':'Szombierki','623N':'Szombierki','M21':'Szombierki','127':'Szombierki','185':'185/85','85':'185/85','42':'185/85','148':'185/85','43':'M25','27':'M25'}[l]||l);
 function nodePath(line,a,b){a=cn(a);b=cn(b);if(a===b)return[a];const g=grpOf(line),p=g==='RAIL'?RAIL:((LN.find(x=>x.n===g)||{}).p||[]);
  const i=p.indexOf(a),j=p.indexOf(b);if(i<0||j<0)return[a,b];return i<j?p.slice(i,j+1):p.slice(j,i+1).reverse()}
 const SNm=()=>S.stop===BY?'Siemianowice':S.stop;
@@ -722,7 +722,12 @@ function renderMap(P){const M=$('#map');
  const li=o=>{const m=o.t-n,lg=dLeg(o),k=o.from+'|'+o.line+'|'+o.t,op=S.dkOpen===k;return`<li class="dk${op?' on':''}" data-dk="${esc(k)}" title="Pokaż trasę na mapce"><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><div><b><span class="tt">${fmt(o.t)}</span>${liveTag(lg)}${today&&m>=0?` <small>${m<60?'za '+m+' min':'za '+dur(m)}</small>`:''}</b><span>→ ${esc(o.to)} · ${fmt(o.arr)}${realArr(lg)} · <u>${op?'ukryj mapkę ↑':'mapka ↓'}</u></span></div><a href="${esc(jd(o.from,o.to,o.t))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>${op?`<li class="dkm"><div class="inl">${miniMap({legs:[lg],s:o.t,e:o.arr})}<div class="acts">${czA(o.from)}</div></div></li>`:''}`};
  const sec=(dir,lab)=>{const d=depList(dir);liveQueue(d.map(o=>({legs:[dLeg(o)]})));return d.length?`<h4 class="dh">${lab}</h4><ul class="deps">${d.map(li).join('')}</ul>`:''};
  const order=S.dir==='do'?[['do','W stronę Siemianowic'],['z','W stronę Bytomia']]:[['z','W stronę Bytomia'],['do','W stronę Siemianowic']];
- $('#stopP').innerHTML=`<h3>${esc(selStop)}</h3><p class="note" style="margin:0 0 4px">Odjazdy od ${fmt(base)} · ${DAYN[S.day]} · dotknij innego przystanku na mapie</p>`+(order.map(([d,l])=>sec(d,l)).join('')||'<p class="empty">Brak kolejnych odjazdów z tego przystanku.</p>');}
+ let secs=order.map(([d,l])=>sec(d,l)).join('');
+ if(!secs||selStop==='Bytom Zamłynie'||selStop==='Szombierki Kościół'){const nd=nodeDeps(selStop).filter(o=>o.t>=base),G={};
+  nd.forEach(o=>{const k=o.dir==='b'?'W stronę Bytomia (Bytom Dworzec)':o.dir==='s'?'W stronę Siemianowic':'W stronę: '+sh(o.to);(G[k]=G[k]||[]).push(o)});
+  const ordK=Object.keys(G).sort((a,b)=>(/Szombierki/.test(b)-/Szombierki/.test(a))||(/Bytom/.test(b)-/Bytom/.test(a)));
+  secs=ordK.map(k=>{const d=G[k].slice(0,10);liveQueue(d.map(o=>({legs:[dLeg(o)]})));return`<h4 class="dh">${esc(k)}</h4><ul class="deps">${d.map(li).join('')}</ul>`}).join('')}
+ $('#stopP').innerHTML=`<h3>${esc(selStop)}</h3><p class="note" style="margin:0 0 4px">Odjazdy od ${fmt(base)} · ${DAYN[S.day]} · dotknij odjazdu, aby zobaczyć mapkę; dotknij innego przystanku na mapie</p>`+(secs||'<p class="empty">Brak kolejnych odjazdów z tego przystanku.</p>');}
 let lastP=null;
 /* zdarzenia */
 
@@ -1023,17 +1028,17 @@ const RJ={'Rozbark Siemianowicka':'2642','Rozbark Obwodnica':'11206','Rozbark Za
  'Michałkowice Bytomska Ogródki':'5321','Michałkowice Bytomska':'1681','Michałkowice Kościelna':'1668','Michałkowice Pl. 11 Listopada':'5318','Michałkowice Urząd Miasta':'1674','Siemianowice Michałkowicka':'2986',
  'Siemianowice Nowy Świat':'1894','Bytom Pogoda':'2369','Bytom Plac Sobieskiego':'2299','Bytom Strzelców Bytomskich':'2815','Siemianowice Śląska':'5151','Siemianowice Rynek':'39','Bytom Zamłynie':'3451','Szombierki Kościół':'2943','Bytom Plac Sikorskiego':'11517','Bytom Dworzec':'3566'};
 function popRoutes(n){const g=GRP[n]||[n],isB=g.includes(BY)||g.includes(BYK),isS=[RY,SL,SK].includes(n);let h='';
- const one=(dst,lab)=>{let R;try{R=cityRoutes(g,dst,S.t,S.day,'dep')}catch(e){return''}if(!R.best)return`<h5>${lab}</h5><p class="pn">Brak połączenia w ciągu 4 godzin.</p>`;
+ const one=(dst,lab)=>{let R;try{R=cityRoutes(g,dst,S.t,S.day,'dep')}catch(e){return''}if(!R.best){const wk2=(NB[n]||[]).find(([m])=>dst.includes(m));return`<h5>${lab}</h5><p class="pn">${wk2?'Najszybciej pieszo – ok. '+wk2[1]+' min do '+esc(wk2[0])+'.':'Brak połączenia w ciągu 4 godzin.'}</p>`}
   const it=[[R.best,'najwcześniej na miejscu']];if(R.fast&&R.fast!==R.best)it.push([R.fast,'najszybsze']);
   return`<h5>${lab}</h5><ul>${it.map(([c,t])=>`<li class="rt"><b class="tt">${fmt(c.s)}→${c.est?'~':''}${fmt(c.e)}</b><span>${t} · ${c.e-c.s} min · ${esc(c.legs.filter(l=>l.t!=='w').map(l=>l.line).join(' ⇄ '))}${c.x?' · przez '+esc(sh(c.via)):' · bez przesiadki'}${realEnd(c)}</span></li>`).join('')}</ul>`};
- if(!isB)h+=one([BY,BYK],'Najlepsze do Bytomia');if(!isS)h+=one([RY,SL,SK],'Najlepsze do Siemianowic');return h}
+ if(n==='Bytom Zamłynie')h+=one(['Szombierki Kościół'],'Najlepsze do Szombierki Kościół');if(!isB)h+=one([BY,BYK],'Najlepsze do Bytomia (Dworzec)');if(!isS)h+=one([RY,SL,SK],'Najlepsze do Siemianowic');return h}
 function popAll(n){const L=SDEP[n];if(!L)return'';const t0=S.t;
  const rows=L.map(([ln,dest,ts])=>[ln,dest,ML(ts).filter(t=>t>=t0).slice(0,3)]).filter(r=>r[2].length);
  return`<h5>Wszystkie linie na przystanku${S.day!=='w'?' (rozkład dnia roboczego)':''}</h5><ul>${rows.map(([ln,dest,t])=>`<li><span class="ln" style="background:${col(ln)}">${esc(ln)}</span><b class="tt">${t.map(fmt).join(' ')}</b><span>→ ${esc(sh(dest))}</span></li>`).join('')||'<li><span>brak kolejnych odjazdów</span></li>'}</ul>`}
 function showPop(mapEl,n){mapEl.querySelectorAll('.pop').forEach(x=>x.remove());const btn=[...mapEl.querySelectorAll('[data-stop]')].find(b=>b.dataset.stop===n);if(!btn)return;
  const x=parseFloat(btn.style.left),y=parseFloat(btn.style.top),now=nowM(),today=isToday(),d=nodeDeps(n);
  const sec=(k,lab)=>{const l=d.filter(o=>o.dir===k).slice(0,8);return l.length?`<h5>${lab}</h5><ul>${l.map(o=>{const m=o.t-now;return`<li><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><b class="tt">${o.est?'~':''}${fmt(o.t)}</b><span>${liveTag({t:o.mode||'b',line:o.line,from:o.from,dep:o.t})}→ ${esc(sh(o.to))} ${o.ae?'~':''}${fmt(o.arr)}${realArr({t:o.mode||'b',line:o.line,from:o.from,dep:o.t,arr:o.arr})}${o.dest&&o.dest!==o.to?' (kier. '+esc(sh(o.dest))+')':''}${today&&m>=0&&m<120?` · <em>za ${m} min</em>`:''}</span></li>`}).join('')}</ul>`:''};
- d.forEach(o=>{if(o.dir==='o')o.dir='o:'+o.to});const ends=[...new Set(d.filter(o=>o.dir.startsWith('o:')).map(o=>o.dir))];const body=sec('b','W stronę Bytomia')+sec('s','W stronę Siemianowic')+ends.map(k=>sec(k,'W stronę: '+sh(k.slice(2)))).join('');
+ d.forEach(o=>{if(o.dir==='o')o.dir='o:'+o.to});const ends=[...new Set(d.filter(o=>o.dir.startsWith('o:')).map(o=>o.dir))].sort((a,b)=>/Szombierki/.test(b)-/Szombierki/.test(a));const body=sec('b','W stronę Bytomia')+sec('s','W stronę Siemianowic')+ends.map(k=>sec(k,'W stronę: '+sh(k.slice(2)))).join('');
  const p=document.createElement('div');p.className='pop';p.setAttribute('role','dialog');
  p.innerHTML=`<div class="ph"><b>${esc(n)}</b><button type="button" class="px" aria-label="Zamknij">×</button></div><p class="pn">Od ${fmt(S.t)} · ${DAYN[S.day]} · ${czA(n)}</p>${popRoutes(n)}${body||'<p class="pn">Brak kolejnych odjazdów z tego przystanku.</p>'}${popAll(n)}${RJ[n]?`<p class="pn" style="margin-top:8px"><a href="https://rj.transportgzm.pl/v2/rozklady/przystanek/stop/${RJ[n]}/" target="_blank" rel="noopener">Pełny rozkład przystanku – wszystkie linie ↗</a></p>`:''}`;
  p.style.left='50%';p.style.transform='translateX(-50%)';if(y>45)p.style.bottom=(100-y+3)+'%';else p.style.top=(y+3)+'%';
