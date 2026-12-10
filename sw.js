@@ -1,6 +1,6 @@
 /* Najpierw sieć, potem pamięć: przy każdym uruchomieniu z internetem aplikacja bierze najnowszą wersję z serwera,
    a bez internetu pokazuje ostatnią zapisaną. */
-const CACHE = 'planer-v2';
+const CACHE = 'planer-v3';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

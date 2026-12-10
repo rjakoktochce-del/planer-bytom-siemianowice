@@ -201,7 +201,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .dl.ok{background:light-dark(#d9f2e3,#173a26);color:light-dark(#0b6b3a,#8fe0b0)}.dl.warn{background:var(--xf);color:light-dark(#7a5a00,#f1dfa0)}.dl.late{background:var(--red);color:#fff}
 .lvon{color:light-dark(#0b6b3a,#8fe0b0);font-weight:700}#live{flex-basis:100%}
 .pt.mid i{left:-6px;top:-6px;width:12px;height:12px;border-width:3px}.pt.mid span{display:none}.pt.mid.lab span,.pt.mid[aria-pressed=true] span{display:flex}
-.pt.mid::before{left:-14px;top:-14px;width:28px;height:28px}.pop li.rt{grid-template-columns:auto minmax(0,1fr)}.map .pt.far{opacity:.35!important}.map .pt.mid.on i{border-color:var(--red)}.pop .dl{margin-left:4px}
+.pt.mid::before{left:-14px;top:-14px;width:28px;height:28px}.pop li.rt{grid-template-columns:auto minmax(0,1fr)}.map .pt.far{opacity:.35!important}.plive{border:1px solid var(--line);border-radius:10px;padding:2px 8px 6px;margin:6px 0;background:light-dark(#f2faf5,#16261d)}.plive .dl{font-size:10.5px}.map .pt.mid.on i{border-color:var(--red)}.pop .dl{margin-left:4px}
 </style>
 </head>
 <body>
@@ -218,7 +218,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 21:45 (wszystkie przystanki w „Dowolnej trasie”)</small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 21:55 (odjazdy na żywo w dymku przystanku)</small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -1008,7 +1008,10 @@ function showPop(mapEl,n){mapEl.querySelectorAll('.pop').forEach(x=>x.remove());
  const p=document.createElement('div');p.className='pop';p.setAttribute('role','dialog');
  p.innerHTML=`<div class="ph"><b>${esc(n)}</b><button type="button" class="px" aria-label="Zamknij">×</button></div><p class="pn">Od ${fmt(S.t)} · ${DAYN[S.day]}</p>${popRoutes(n)}${body||'<p class="pn">Brak kolejnych odjazdów z tego przystanku.</p>'}${popAll(n)}${RJ[n]?`<p class="pn" style="margin-top:8px"><a href="https://rj.transportgzm.pl/v2/rozklady/przystanek/stop/${RJ[n]}/" target="_blank" rel="noopener">Pełny rozkład przystanku – wszystkie linie ↗</a></p>`:''}`;
  p.style.left='50%';p.style.transform='translateX(-50%)';if(y>45)p.style.bottom=(100-y+3)+'%';else p.style.top=(y+3)+'%';
- mapEl.appendChild(p)}
+ mapEl.appendChild(p);
+ if(LV.on&&isToday()){const lv=document.createElement('div');lv.className='plive';lv.innerHTML='<p class="pn">● pobieram odjazdy na żywo…</p>';
+  const ph=p.querySelector('.pn');ph.after(lv);liveStopData(n).then(D=>{if(lv.isConnected)lv.innerHTML=livePopHtml(n,D)}).catch(()=>{if(lv.isConnected)lv.innerHTML='<p class="pn">Nie udało się pobrać danych na żywo.</p>'})}
+ else if(LV.d&&LV.d.childProcess&&!LV.on){const t=document.createElement('p');t.className='pn';t.textContent='Włącz „opóźnienia na żywo” u góry, aby zobaczyć tu odjazdy według GPS.';p.querySelector('.pn').after(t)}}
 document.addEventListener('click',e=>{const px=e.target.closest('.pop .px');if(px){px.closest('.pop').remove();return}
  if(e.target.closest('.pop'))return;
  const b=e.target.closest('.map [data-stop]');const m=e.target.closest('.map');
@@ -1041,15 +1044,15 @@ async function lvStops(){if(LV.ids)return LV.ids;
  try{const st=await LV.d.fs.stat(f);if(Date.now()-st.mtimeMs<7*864e5&&st.size>1000)txt=await LV.d.fs.readFile(f,'utf8')}catch(e){}
  if(!txt){await lvSh(lvUrl('https://sdip.transportgzm.pl/main?command=basicdata&action=mstops')+' -o "'+f+'"');txt=await LV.d.fs.readFile(f,'utf8')}
  const arr=JSON.parse(txt),ix={};if(!Array.isArray(arr))throw new Error('zły format listy przystanków');
- arr.forEach(s=>{if(!s||s.id==null||!s.name)return;const k=norm(String(s.name));(ix[k]=ix[k]||[]).push(String(s.id).replace(/\D/g,''))});
+ arr.forEach(s=>{if(!s||s.id==null||!s.name)return;const k=akey(String(s.name));(ix[k]=ix[k]||[]).push(String(s.id).replace(/\D/g,''))});
  LV.ids=ix;return ix}
 function lvParse(html,t0){const out=[],doc=new DOMParser().parseFromString(html,'text/html'),pm=tx=>{tx=tx.trim();const m=tx.match(/^(\d+)\s*min/i);if(m)return t0+ +m[1];if(/^(<\s*1|teraz|0\s*min|>>>)/i.test(tx))return t0;return null};
  doc.querySelectorAll('.line').forEach(el=>{const p=el.parentElement,tm=p&&p.querySelector('.time');if(!tm)return;const pred=pm(tm.textContent);if(pred==null)return;
-  out.push({line:el.textContent.trim().toUpperCase(),pred})});
+  out.push({line:el.textContent.trim().toUpperCase(),pred,dest:((p.querySelector('.destination')||{}).textContent||'').trim()})});
  if(!out.length){const L=(doc.body?doc.body.textContent:html).split(/\n+/).map(x=>x.trim()).filter(Boolean);
-  for(let i=2;i<L.length;i++){if(/Odjazdy wg linii/i.test(L[i]))break;const pred=pm(L[i]);if(pred!=null&&/^[A-Z0-9]{1,5}$/i.test(L[i-2]))out.push({line:L[i-2].toUpperCase(),pred})}}
+  for(let i=2;i<L.length;i++){if(/Odjazdy wg linii/i.test(L[i]))break;const pred=pm(L[i]);if(pred!=null&&/^[A-Z0-9]{1,5}$/i.test(L[i-2]))out.push({line:L[i-2].toUpperCase(),pred,dest:L[i-1]})}}
  return out}
-async function lvStop(name){const ix=await lvStops(),ids=(ix[norm(name)]||[]).slice(0,12);if(!ids.length)return null;const t0=nowM(),all=[];
+async function lvStop(name){const ix=await lvStops(),ids=(ix[akey(name)]||[]).slice(0,12);if(!ids.length)return null;const t0=nowM(),all=[];
  for(let i=0;i<ids.length;i+=4){const part=await Promise.all(ids.slice(i,i+4).map(id=>lvSh(lvUrl('https://sdip.transportgzm.pl/main?command=planner&action=sd&id='+id)).then(r=>lvParse(r.stdout,t0)).catch(()=>[])));part.forEach(p=>all.push(...p))}
  return all}
 /* pociągi: Portal Pasażera PKP PLK (tablica odjazdów stacji) */
@@ -1077,6 +1080,21 @@ function liveQueue(list){if(!LV.on||!isToday()||!list)return;const n=nowM(),name
  if(!names.size||LV.busy)return;LV.busy=true;liveStatus();
  (async()=>{let any=false;for(const nm of [...names].slice(0,10)){try{const deps=nm.startsWith('k:')?await ppStation(nm.slice(2)):await lvStop(nm);LV.cache[nm]={at:Date.now(),deps};any=true;LV.err=''}catch(e){LV.cache[nm]={at:Date.now(),deps:null};LV.err=String(e.message||e).slice(0,80)}}
   LV.busy=false;LV.last=Date.now();liveStatus();if(any)render()})()}
+/* odjazdy na żywo do dymka przystanku */
+async function liveStopData(n){const res={bus:null,rail:null},rk=n===BY?'Bytom':PPN[n];
+ const get=async(key,fn,ttl)=>{const c=LV.cache[key];if(c&&Date.now()-c.at<ttl)return c.deps;let deps=null;try{deps=await fn()}catch(e){deps=null}LV.cache[key]={at:Date.now(),deps};return deps};
+ if(n!==rk||n===BY)res.bus=await get(lvName(n),()=>lvStop(lvName(n)),55000);
+ if(rk)res.rail=await get('k:'+rk,()=>ppStation(rk),90000);return res}
+function schedNear(n,line,pred){let best=null;for(const tr of tripsFor(S.day)){if(String(tr.line).toUpperCase()!==line)continue;
+  for(const x of tr.st){if(x[0]!==n)continue;const d=pred-x[1];if(d>=-3&&d<=20&&(best==null||Math.abs(d)<Math.abs(pred-best)))best=x[1]}}return best}
+function livePopHtml(n,D){const now=nowM();let h='';
+ if(D.bus&&D.bus.length){const L=D.bus.filter(d=>d.pred>=now-1).sort((a,b)=>a.pred-b.pred).slice(0,10);
+  h+=`<h5>Na żywo – autobusy i tramwaje (tablica SDIP GZM)</h5><ul>${L.map(d=>{const sc=schedNear(n,d.line,d.pred),dl=sc==null?null:d.pred-sc;
+   return`<li><span class="ln" style="background:${col(d.line)}">${esc(d.line)}</span><b class="tt">${fmt(d.pred)}</b><span>${d.pred-now<=0?'odjeżdża':'za '+(d.pred-now)+' min'}${sc!=null?' · rozkł. '+fmt(sc)+(dl>0?` <span class="dl ${dl>=3?'late':'warn'}">+${dl}</span>`:dl<0?' (wcześniej)':' <span class="dl ok">o czasie</span>'):''}${d.dest?' · → '+esc(d.dest):''}</span></li>`}).join('')}</ul>`}
+ else if(D.bus)h+='<p class="pn">Tablica SDIP nie pokazuje teraz odjazdów z tego przystanku.</p>';
+ if(D.rail&&D.rail.length){const L=D.rail.filter(d=>d.sch+(typeof d.d==='number'?d.d:0)>=now-1).sort((a,b)=>a.sch-b.sch).slice(0,8);
+  h+=`<h5>Na żywo – pociągi (Portal Pasażera)</h5><ul>${L.map(d=>`<li><span class="ln" style="background:#0b6b3a">${esc(d.nr||'KŚ')}</span><b class="tt">${fmt(d.sch)}</b><span>${d.d==='X'?'<span class="dl late">odwołany</span>':typeof d.d==='number'?(d.d>0?`<span class="dl ${d.d>=3?'late':'warn'}">+${d.d} min · odjazd ${fmt(d.sch+d.d)}</span>`:'<span class="dl ok">o czasie</span>'):'brak danych o opóźnieniu'}</span></li>`).join('')}</ul>`}
+ return h||'<p class="pn">Brak danych na żywo dla tego przystanku.</p>'}
 function liveFor(l){if(!LV.on||l.t==='w'||!isToday())return null;
  if(l.t==='k'){const c=PPN[l.from]&&LV.cache['k:'+PPN[l.from]];if(!c||!c.deps)return null;let b=null;for(const d of c.deps){if(Math.abs(d.sch-l.dep)<=1&&d.d!=null){b=d.d;break}}return b}
  const c=LV.cache[lvName(l.from)];if(!c||!c.deps)return null;const L=String(l.line).toUpperCase();let best=null;
@@ -1092,7 +1110,7 @@ function liveStatus(st){const el=$('#live');if(!el)return;let h='';
  else if(LV.d&&LV.d.childProcess)h=st==='denied'?`Opóźnienia na żywo wyłączone <button class="tg" data-lv="manage">Uprawnienia</button>`:st==='unavailable'?'Opóźnienia na żywo niedostępne na tym koncie':`<button class="tg" data-lv="enable">Włącz opóźnienia na żywo</button>`;
  else if(LV.inst==='available')h=`<button class="tg" data-lv="install">Zainstaluj jako aplikację – opóźnienia na żywo</button>`;
  else if(LV.inst==='installed')h=`<button class="tg" data-lv="open">Otwórz aplikację z opóźnieniami na żywo</button>`;
- else h='Opóźnienia na żywo działają tylko w planerze zainstalowanym z aplikacji Claude na komputerze; tutaj pokazuję sam rozkład.';
+ else h='Opóźnienia i odjazdy na żywo działają tylko w planerze zainstalowanym z aplikacji Claude na komputerze; tutaj pokazuję sam rozkład.';
  el.innerHTML=h}
 function lvIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#d93a26';g.beginPath();g.roundRect?g.roundRect(0,0,256,256,56):g.rect(0,0,256,256);g.fill();
  g.fillStyle='#fff';g.font='bold 120px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('91',128,118);g.fillStyle='#ffd84d';g.fillRect(48,186,160,22);return c.toDataURL('image/png')}
@@ -1110,7 +1128,6 @@ render();setInterval(()=>{if(S.follow)render()},30000);
 }
 </script>
 <script>
-/* Aplikacja: rejestracja odświeżania i automatyczne przeładowanie, gdy na serwerze jest nowa wersja */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
  navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,10*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()})}).catch(()=>{});
