@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planer Bytom – Siemianowice v2</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d93a26">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bytom–Siemianowice">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+/* VOICE: spokojny, papierowy – druga wersja „Dojazdu Bytom ⇄ Siemianowice”, szybka odpowiedź na jedno pytanie.
+   IDEA: tablica odjazdów z przystanku + oś czasu jak w rozkładzie: wybierasz przystanek, widzisz najlepsze kursy.
+   PICTURE: karta polecanego połączenia i wykres Gantta wszystkich optymalnych połączeń na wspólnej osi czasu.
+   COLOUR and TYPE: biały papier, atrament #1d2433, czerwień #d93a26, zakreślacz #ffd84d, kolory linii; DM Serif Display + DM Sans.
+   LAYOUT: pasek z rozwijanym menu przystanku i kierunkiem, karta polecana, lista optymalnych, reszta zwinięta. 44px cele. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f2ec,#121419);--paper:light-dark(#fff,#1b1e25);--ink:light-dark(#1d2433,#e9e6de);
+--mute:light-dark(#6b7080,#9aa0ad);--line:light-dark(#e4e1d8,#2c303a);--red:light-dark(#d93a26,#ff6a55);
+--hi:light-dark(#ffd84d,#8a7317);--hiInk:light-dark(#1d2433,#fff6d6);--chip:light-dark(#f1efe8,#252932);--xf:light-dark(#fff1bf,#3b3112)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+a{color:var(--red);font-weight:600}
+.top{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line);padding:12px max(2.5vw,14px)}
+.row{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;max-width:1240px;margin:0 auto}
+h1{font:400 clamp(24px,3vw,32px)/1.05 "DM Serif Display",serif;margin:0;flex:1 1 200px}
+h1 small{display:block;font:600 13px "DM Sans",sans-serif;color:var(--mute);margin-top:2px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:4px;flex-wrap:wrap}
+.seg button{min-height:42px;padding:0 14px;border-radius:9px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0002}
+.dd{position:relative;flex:1 1 300px;max-width:440px}
+.ddb{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:6px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);text-align:left}
+.ddb .pin{width:14px;height:14px;border-radius:50%;border:4px solid var(--red);flex:none}
+.ddb span{flex:1}.ddb b{display:block;font-size:17px;line-height:1.2}.ddb small{color:var(--mute);font-size:13px}
+.ddb .chev{flex:none;transition:transform .2s}.dd.open .chev{transform:rotate(180deg)}
+.ddl{position:absolute;left:0;top:calc(100% + 6px);width:min(640px,calc(100vw - 28px));max-height:calc(100vh - 110px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0003;padding:6px;display:none;list-style:none;margin:0;z-index:20}
+.dd.open .ddl{display:block}
+.ddl>li+li{border-top:1px solid var(--line)}
+.sb{width:100%;text-align:left;padding:10px 12px;border-radius:10px;min-height:56px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center}
+.sb:hover,.sb[aria-expanded=true]{background:var(--chip)}
+.sb b{font-size:16px}.sb small{grid-column:1;color:var(--mute);font-size:13px}
+.sb em{grid-row:1/3;grid-column:2;font-style:normal;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sb em small{display:block;font-weight:400}.sb svg{grid-row:1/3;grid-column:3;transition:transform .2s}.sb[aria-expanded=true] svg{transform:rotate(180deg)}
+.sub{padding:6px 4px 10px 14px}.sub>p{margin:2px 0 6px;font-size:13px;color:var(--mute)}
+.sub ol{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.cb{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cb:hover{border-color:var(--ink)}.cb[aria-expanded=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cb b{font-size:16px;white-space:nowrap}.cb span{font-size:13px}.cb small{font-size:12.5px;color:var(--mute);white-space:nowrap}.cb[aria-expanded=true] small{color:inherit;opacity:.8}
+.cb .bst{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 7px;background:var(--hi);color:var(--hiInk);margin-left:4px}
+.inl{padding:8px 0 4px}.inl .map{min-height:0;aspect-ratio:auto;height:300px;max-height:none}
+.inl .pt span{font-size:11px;padding:1px 5px}.inl .pt em{font-size:11px}
+.inl .acts{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:13.5px}
+@media(max-width:640px){.ddl{width:100%}.inl .map{height:340px}.cb{grid-template-columns:auto minmax(0,1fr)}.cb small{grid-column:1/-1}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;max-width:1240px;margin:0 auto;padding:12px max(2.5vw,14px) 0}
+.ctl input[type=time]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);font-size:16px;font-variant-numeric:tabular-nums}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600;white-space:nowrap}
+.btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.stat{max-width:1240px;margin:0 auto;padding:6px max(2.5vw,14px);font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between}
+.noctl .ctl{display:none}
+main{max-width:1240px;margin:0 auto;padding:4px max(2.5vw,14px) 40px;display:grid;gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:baseline}
+.card h2 small{color:var(--mute);font-weight:400;font-size:13px}
+.hero .lbl{margin:0;color:var(--mute);font-weight:600;font-size:14px}
+.hero h2{font:400 clamp(22px,2.8vw,32px)/1.1 "DM Serif Display",serif;margin:4px 0 10px;display:block;text-wrap:balance}
+.big{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 18px;align-items:center}
+.big .t{font:700 clamp(28px,4.4vw,44px)/1 "DM Sans",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big .p{font-size:14px;color:var(--mute);margin-top:4px}.big .end{text-align:right}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.badge{display:inline-flex;align-items:center;padding:5px 11px;border-radius:99px;background:var(--chip);font-weight:700;font-size:13.5px;white-space:nowrap}
+.badge.y{background:var(--hi);color:var(--hiInk)}.badge.r{background:var(--red);color:#fff}
+.bar{position:relative;height:30px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px) center/100% 3px no-repeat}
+.seg2{position:absolute;top:0;bottom:0;border-radius:7px;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;box-shadow:0 1px 0 #0003}
+.seg2.w{background:repeating-linear-gradient(90deg,var(--mute) 0 4px,transparent 4px 7px) center/100% 4px no-repeat;box-shadow:none}
+.legs{list-style:none;margin:14px 0 0;padding:0}
+.legs li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ln{color:#fff;font-weight:700;font-size:13px;border-radius:7px;padding:3px 8px;min-width:44px;text-align:center;white-space:nowrap}
+.ln.w{background:none;color:var(--mute);border:1px dashed var(--mute)}
+.legs b{display:block;font-variant-numeric:tabular-nums}.legs small{display:block;font-size:13px;color:var(--mute)}
+.legs a{font-size:13px;white-space:nowrap}
+.legs li.x{grid-template-columns:auto minmax(0,1fr);background:var(--xf);border:0;border-left:4px solid var(--red);border-radius:8px;padding:8px 12px;margin:4px 0}
+.legs li.x>span{color:var(--red);font-weight:700}.legs li.x small{color:light-dark(#5a4a12,#f1dfa0)}
+.cd{font-size:14px;color:var(--mute)}.cd b{font-size:20px;color:var(--ink)}
+.opt{list-style:none;margin:0;padding:0}
+.opt>li{border-top:1px solid var(--line)}.opt>li:first-child{border-top:0}
+.oh{width:100%;display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;text-align:left}
+.oh .tm{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.oh .tm small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.oh .mid small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.oh .tags{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--chip);white-space:nowrap}
+.tag.y{background:var(--hi);color:var(--hiInk)}.tag.r{color:var(--red)}
+.opt>li[aria-current=true] .oh .tm{color:var(--red)}
+.od{padding:0 0 12px}
+.gone{opacity:.45}
+.cr{width:100%;display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:6px 16px;align-items:start;padding:12px 8px;text-align:left;border-radius:12px;cursor:pointer}
+.cr:hover{background:var(--chip)}.cr:hover .go{border-color:var(--ink)}
+.go small.st{color:var(--ink);font-size:12.5px;white-space:normal;margin-top:2px}
+.lg{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.lg li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:baseline;border:0;padding:0}
+.lg li i{font-style:normal;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:1px 0;text-align:center}
+.lg li i.wk{color:var(--mute);border:1px dashed var(--mute);background:none}
+.lg li b,.tt{font-weight:700;background:light-dark(#e4e8f0,#2e3442);border-radius:5px;padding:1px 6px;margin-right:2px;box-shadow:inset 0 0 0 1px light-dark(#d3d9e4,#3b4252);white-space:nowrap}
+.lg li.xl em{box-shadow:none}.lg li span{color:var(--mute)}
+.lg li.xl{grid-template-columns:minmax(0,1fr);margin-left:52px}
+.lg li>div{line-height:1.75}
+.opt{display:grid;gap:12px}.opt>li,.opt>li:first-child{border:1px solid light-dark(#dfe3ea,#323846);border-radius:14px;background:light-dark(#eef0f4,#22262f)}
+.opt .lg li b,.opt .go{background:var(--paper)}.opt .cr:hover{background:light-dark(#e6e9ef,#2a2f3a)}.opt>li[aria-current=true]{border-color:var(--hi)}
+.lg li.xl em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--red);background:var(--xf);border-radius:6px;padding:1px 8px;justify-self:start}
+.lg li.xl em.ok{color:light-dark(#5a4a12,#f1dfa0)}
+.go{display:flex;flex-direction:column;align-items:flex-start;min-height:44px;justify-content:center;padding:2px 10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-variant-numeric:tabular-nums;text-align:left}
+.go:hover{border-color:var(--ink)}.go b{font-size:16.5px;white-space:nowrap;line-height:1.2}.go small{font-size:12px;color:var(--mute);white-space:nowrap}
+.go small.xt{color:var(--red);font-weight:700}
+.opt>li[aria-current=true] .go{border-color:var(--hi);background:var(--hi);color:var(--hiInk)}.opt>li[aria-current=true] .go small{color:var(--hiInk)}
+.opt>li.sel .go{outline:2px solid var(--ink)}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.lc{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.lc i{font-style:normal;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}
+.xw{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--red);background:var(--xf);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.xw.ok{color:light-dark(#5a4a12,#f1dfa0)}.pw{font-size:12px;color:var(--mute);white-space:nowrap}
+.cr .tags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.tg{font-size:13px;font-weight:700;color:var(--red);text-decoration:underline;min-height:32px;padding:0}
+.hgo{border:0;background:none;padding:0;text-align:left;cursor:pointer}.hgo:hover .t{color:var(--red)}
+.rowmap{padding:0 8px 12px}
+@media(max-width:640px){.tag.mp{display:inline-flex!important}.cr{grid-template-columns:120px minmax(0,1fr);gap:6px 10px;padding:10px 2px}.cr .tags{grid-column:2;justify-content:flex-start}.cr .tags:empty{display:none}
+ .go{padding:4px 6px;min-height:0}.go b{font-size:13.5px;letter-spacing:-.2px}.go small{font-size:11px;white-space:normal}
+ .lg{font-size:12.5px;gap:4px}.lg li{grid-template-columns:34px minmax(0,1fr);gap:6px}.lg li i{font-size:10.5px}.lg li.xl{margin-left:40px}.lg li.xl em{font-size:11.5px}
+ .top{position:static;padding:10px 12px}html{scroll-padding-top:10px}h1{font-size:20px;flex-basis:100%}h1 small{display:none}
+ .row{gap:8px}.dd{flex:1 1 180px}.ddb{min-height:48px;padding:4px 10px}.ddb b{font-size:15px}.ddb small{font-size:12px}
+ .seg{padding:3px}.seg button{min-height:38px;padding:0 9px;font-size:13.5px}.ctl{gap:6px;padding:10px 12px 0}.btn{min-height:38px;padding:0 10px;font-size:13.5px}.ctl input[type=time]{min-height:38px}
+ .tag.mp{display:none}.dd{flex:1 1 200px}.row>.seg{flex:none}
+ main{padding:4px 10px 30px;gap:12px}.card{padding:12px}.stat{padding:6px 12px}.tag{font-size:11px;padding:2px 7px}}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;margin:0 0 4px 132px}
+details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.note{font-size:13.5px;color:var(--mute);margin:10px 0 0}
+.empty{color:var(--mute);margin:6px 0}
+.map{position:relative;width:100%;aspect-ratio:2/1;min-height:360px;max-height:560px;background:light-dark(#f7f5ef,#15181e);border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}.pts{position:absolute;inset:0}
+.pt{position:absolute;width:0;height:0}
+.pt i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:var(--paper);border:4px solid var(--ink);box-shadow:0 1px 3px #0003}
+.pt::before{content:"";position:absolute;left:-22px;top:-22px;width:44px;height:44px}
+.pt span{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:12.5px;font-weight:700;line-height:1.15;background:var(--paper);padding:2px 7px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px #0002}
+.pt.sr span{left:14px;top:-10px}.pt.sl span{right:14px;top:-10px;align-items:flex-end}.pt.sb span{left:50%;top:14px;transform:translateX(-50%);align-items:center}
+.pt em{font-style:normal;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:5px;padding:0 5px;color:#fff;background:var(--ink)}
+.pt em.a{background:var(--hi);color:var(--hiInk)}.pt em.x{background:var(--red);color:#fff}
+.pt.st span{left:50%;bottom:14px;transform:translateX(-50%);align-items:center}
+.pt.dim{opacity:.4}.pt.on i{border-color:var(--red)}
+.pt[aria-pressed=true] i{background:var(--hi);transform:scale(1.2)}.pt[aria-pressed=true] span{outline:2px solid var(--ink)}
+.rsel{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.rsel button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;font-weight:600;background:var(--paper)}
+.rsel button b{font-variant-numeric:tabular-nums}.rsel button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+.mapwrap h3{font:400 22px/1.1 "DM Serif Display",serif;margin:0 0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--mute)}.legend i{width:16px;height:5px;border-radius:3px}
+.dh{font-size:14px;margin:12px 0 2px;color:var(--ink)}.deps{list-style:none;margin:0;padding:0}.deps li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.deps b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.deps b small{font-size:13px;color:var(--red);font-weight:700}
+.deps span{font-size:13px;color:var(--mute)}.deps a{font-size:13px;white-space:nowrap}.deps span.ln{color:#fff;font-size:13px}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.map{aspect-ratio:auto;height:460px;max-height:none}.pt span{font-size:10.5px;padding:1px 4px;white-space:nowrap;line-height:1.1}.pt em{font-size:10.5px;padding:0 3px}.pt.dim span{opacity:.8;font-weight:600}.pt.dim{opacity:.75}.mapwrap #stopP{order:-1}.pt::before{left:-16px;top:-16px;width:32px;height:32px}}
+.any{display:none;max-width:1240px;margin:0 auto;padding:12px max(2.5vw,14px) 0;gap:8px 10px;align-items:end;flex-wrap:wrap}
+.mx .any{display:flex}.any label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--mute);flex:1 1 220px}
+.any input{min-height:46px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;background:var(--paper);font-size:16px;color:var(--ink)}
+.any .sw{min-width:46px;font-size:18px}
+#other{display:none}.mx #other{display:block}.mx main{padding-top:14px}.mx main>section:not(#other){display:none}.mx [aria-label="Środek transportu"]{display:none}
+#other h2{font:400 clamp(22px,2.8vw,30px)/1.15 "DM Serif Display",serif;margin:0 0 6px;display:block}
+.olinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin:12px 0}
+.olk{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;border:1px solid light-dark(#dfe3ea,#323846);background:light-dark(#eef0f4,#22262f);text-decoration:none;color:var(--ink)}
+.olk b{font-size:16px}.olk span{font-size:13px;color:var(--mute);font-weight:400}.olk:hover{border-color:var(--ink)}.olk.pri{background:var(--hi);color:var(--hiInk);border-color:var(--hi)}.olk.pri span{color:var(--hiInk)}
+.recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.recent button{min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-size:13.5px;font-weight:600}
+.ac{position:relative}.sug{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;z-index:30;max-height:320px;overflow:auto;display:none}
+.sug.on{display:block}.sug li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--ink);font-size:15px;font-weight:500}
+.sug li small{font-size:11.5px;color:var(--mute);white-space:nowrap;font-weight:600}.sug li.k small{color:#0b6b3a}.sug li[aria-selected=true],.sug li:hover{background:var(--chip)}
+.sug mark{background:none;color:var(--red);font-weight:700}
+.cities{flex-basis:100%;margin:0;font-size:12.5px;color:var(--mute)}
+.anyhero{margin-top:10px}.map.geo{background:light-dark(#f7f5ef,#15181e)}.pt.mid i{left:-6px;top:-6px;width:12px;height:12px;border-width:3px;opacity:.7}
+.pop{position:absolute;z-index:6;width:min(300px,94%);max-height:78%;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #0005;padding:8px 10px 10px;font-size:13px;line-height:1.35;text-align:left}
+.pop .ph{display:flex;justify-content:space-between;align-items:center;gap:8px}.pop .ph b{font-size:14.5px}.pop .px{font-size:22px;line-height:1;min-width:32px;min-height:32px;color:var(--mute)}
+.pop .pn{margin:0 0 4px;color:var(--mute);font-size:12px}.pop h5{margin:8px 0 3px;font-size:12.5px}
+.pop ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.pop li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;align-items:center}
+.pop .ln{color:#fff;font-weight:700;border-radius:6px;text-align:center;font-size:11px;padding:1px 6px;min-width:34px}.pop li span:last-child{color:var(--mute);font-size:12px}.pop em{font-style:normal;color:var(--red);font-weight:700}
+.map .pt{cursor:pointer}
+.kst{overflow-x:auto;margin:6px 0 4px}.kst table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14.5px;min-width:560px;width:100%}
+.kst th,.kst td{padding:6px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.kst th:first-child,.kst td:first-child{text-align:left}.kst thead th{font-weight:600;color:var(--mute);font-size:13px;white-space:normal}
+.kst tr.on td{background:var(--hi);color:var(--hiInk);font-weight:700}.kst tr.gone td{opacity:.45}
+.kst td.u{color:var(--mute)}.kst td small{color:var(--mute);font-size:12px}
+.ksi{display:flex;align-items:center;gap:8px}.ksi i{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:#0b6b3a;border-radius:6px;padding:2px 7px}
+@media(max-width:640px){.oh{grid-template-columns:minmax(0,1fr) auto}.oh .mid{grid-column:1/-1;order:3}.axis{margin-left:0}
+ .big{gap:6px 10px}.big .t{font-size:26px}.big .p{font-size:11.5px}.dd{max-width:none}.badge{font-size:12px;padding:4px 9px}}
+@media(prefers-reduced-motion:no-preference){.hero .seg2{animation:grow .6s ease-out both}@keyframes grow{from{transform:scaleX(0);transform-origin:left}}}
+.dl{display:inline-block;font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:0 6px;margin:0 3px;white-space:nowrap;vertical-align:1px}
+.dl.ok{background:light-dark(#d9f2e3,#173a26);color:light-dark(#0b6b3a,#8fe0b0)}.dl.warn{background:var(--xf);color:light-dark(#7a5a00,#f1dfa0)}.dl.late{background:var(--red);color:#fff}
+.lvon{color:light-dark(#0b6b3a,#8fe0b0);font-weight:700}#live{flex-basis:100%}
+.pt.mid i{left:-6px;top:-6px;width:12px;height:12px;border-width:3px}.pt.mid span{display:none}.pt.mid.lab span,.pt.mid[aria-pressed=true] span{display:flex}
+.pt.mid::before{left:-14px;top:-14px;width:28px;height:28px}.pop li.rt{grid-template-columns:auto minmax(0,1fr)}.map .pt.far{opacity:.35!important}.map .pt.mid.on i{border-color:var(--red)}.pop .dl{margin-left:4px}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="row">
+  <h1 id="ttl">Bytom → Siemianowice<small>najszybsze połączenia, także z przesiadką</small></h1>
+  <nav class="seg" aria-label="Kierunek"><button data-dir="do">Z Bytomia</button><button data-dir="z">Do Bytomia</button><button data-dir="x">Dowolna trasa</button></nav>
+ </div>
+</header>
+<div class="ctl">
+ <nav class="seg" aria-label="Tryb czasu"><button data-mode="dep">Odjazd od</button><button data-mode="arr">Przyjazd do</button></nav>
+ <input type="time" id="tm" aria-label="Godzina">
+ <button class="btn" id="now">Teraz</button>
+ <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
+ <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
+</div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 20:05 (przystanki pośrednie, wyszukiwanie po całej sieci)</small></div>
+<form class="any" id="any" autocomplete="off">
+ <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
+ <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
+ <label class="ac">Dokąd<input id="aTo" placeholder="np. Nakło Śląskie" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
+ <button class="btn on" type="submit">Szukaj połączeń</button>
+ <p class="cities">Podpowiedzi: przystanki ZTM w miastach Bytom, Tarnowskie Góry, Nakło Śląskie, Katowice (główne), Siemianowice Śląskie, Chorzów, Gliwice oraz stacje KŚ w tych miastach.</p>
+</form>
+<main>
+ <section class="card" id="other"></section>
+ <section class="card hero" id="hero"></section>
+ <section class="card"><h2 id="oh">Optymalne połączenia</h2><ul class="opt" id="opt"></ul>
+  <p class="note">Na liście są tylko połączenia, których nie da się pobić: żadne inne nie odjeżdża później i jednocześnie nie przyjeżdża wcześniej. Dotknij połączenia, aby pod nim rozwinąć mapkę trasy. ⇄ to czas na przesiadkę (+ dojście pieszo).</p></section>
+ <section class="card" id="mapCard"><h2>Mapa połączeń <small id="mapSub"></small></h2>
+  <div class="rsel" id="rsel" role="group" aria-label="Wybór połączenia na mapie"></div>
+  <div class="map" id="map" role="group" aria-label="Schematyczna mapa przystanków"></div>
+  <div class="legend" id="legend"></div>
+  <div class="mapwrap"><div id="stages" aria-live="polite"></div><div id="stopP" aria-live="polite"></div></div>
+  <p class="note">Mapa jest schematem, nie w skali. Dotknij przystanku, aby zobaczyć kolejne odjazdy (od wybranej godziny); dotknij połączenia nad mapą albo na liście, aby narysować jego trasę.</p></section>
+ <section class="card" id="ksCard"><h2 id="ksH">Pociągi Kolei Śląskich</h2><div class="kst" id="kst"></div><p class="note" id="ksN"></p></section>
+ <section class="card"><details id="restD"><summary id="restS">Pozostałe połączenia</summary><ul class="opt" id="rest"></ul></details></section>
+ <section class="card">
+  <p class="note" style="margin:0">Dane: linia 91 i warianty przez Katowice – z pierwszej wersji (stan 22.11.2026); pociągi S82/S9 – rozkłady KŚ (stan na 16–20.10.2026); autobusy 74, 663, 22, M17, M25, M28, 43, 27, 185 i 85 – rozkłady ZTM na dzień roboczy 30.11.2026 (przesiadki w Bańgowie, Dąbrówce Wielkiej i Brzezinach Śląskich liczone dla całego dnia). Połączenia z przesiadką są liczone dla dni roboczych; w weekend planer pokazuje linię 91. Godziny ze znakiem ~ są szacunkowe (np. dojście pieszo Rynek ⇄ Śląska ok. 4 min, Plac Skargi ok. 7–8 min). Rozkład KŚ obowiązuje do 12.12.2026 – od 13 grudnia sprawdź nowe godziny pociągów. Pociągi S8/S9/S82 kończą bieg w Chorzowie Batorym, do Katowic z przesiadką na S1. Rzeczywiste odjazdy i opóźnienia: przycisk „Jakdojade ↗”.</p>
+ </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const toM=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const fmt=m=>pad(Math.floor(((m%1440)+1440)%1440/60))+':'+pad(((m%60)+60)%60);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dur=m=>m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';
+const RY='Siemianowice Rynek',SL='Siemianowice Śląska',SK='Siemianowice Pl. Skargi',BY='Bytom Dworzec';
+const STOPS=[{id:BY,hash:'bytom',lines:'wszystkie połączenia Bytom ⇄ Rynek i Śląska'},{id:RY,hash:'rynek',lines:'91 bezpośrednio · 74, 663 z Chorzowa'},{id:SL,hash:'slaska',lines:'91 bezpośrednio · M17 + M25/M28/43/27 · 185/85 + M28'}];
+/* Linia 91 (Bytom Dworzec → Siemianowice Śląska → Rynek). x = kurs skrócony do Michałkowic */
+const T={am:{ride:{w:27,s:26,n:26},
+ w:'05:10 06:00 06:30 06:55 07:45 08:35 09:15 09:50 10:35 11:55 12:35 13:15 13:50 14:35 15:15 15:55 16:40 17:15 17:50 18:40 19:25 20:20 22:03 22:45',
+ s:'06:00 06:55 08:25 09:50 11:00 12:15 13:30 14:50 16:05 17:20 18:35 19:50 21:25 22:23',
+ n:'06:05 08:35 11:05 13:35 16:05 18:35 21:25'},
+ pm:{ride:{w:29,s:29,n:29},
+ w:'05:16 05:52 06:17 07:02 07:52 08:32 09:07 09:47 10:27x 11:12 11:52 12:32 13:07 13:52 14:32 15:12 15:57 16:32 17:10 17:57 18:47 19:45 21:10 22:08',
+ s:'05:24 06:14 07:44 09:09 10:19 11:34 12:49 14:09 15:29 16:44 17:59 19:14 20:29 21:49',
+ n:'05:29 07:59 10:29 12:59 15:29 17:59 20:29'}};
+const L=(t,line,from,dep,to,arr,est)=>({t,line,from,dep:toM(dep),to,arr:toM(arr),est:!!est,estDep:est===2});
+/* Warianty z przesiadką, pn–pt (z pierwszej wersji planera) */
+const C={am:[
+ ['Chorzów Batory',[L('k','KŚ','Bytom','5:44','Chorzów Batory','5:56'),L('b','74','Ch. Batory Dworzec PKP','6:25',RY,'7:01')]],
+ ['Chorzów Batory',[L('k','KŚ','Bytom','6:10','Chorzów Batory','6:22'),L('b','74','Ch. Batory Dworzec PKP','6:25',RY,'7:01')]],
+ ['Chorzów Miasto',[L('k','KŚ','Bytom','6:10','Chorzów Miasto','6:17'),L('w','pieszo','Chorzów Miasto','6:17','Chorzów Rynek','6:23',1),L('b','74','Chorzów Rynek','6:35',RY,'7:01')]],
+ ['Katowice (M28)',[L('k','KŚ+S1','Bytom','6:10','Katowice','6:41'),L('w','pieszo','Katowice','6:41','Katowice Pl. Wolności','6:49',1),L('b','M28','Katowice Pl. Wolności','6:54',SL,'7:09')]],
+ ['Chorzów Stary',[L('k','KŚ','Bytom','6:41','Chorzów Stary','6:45'),L('b','22','Ch. Stary Dworzec PKP','6:57',SK,'7:19',1)]],
+ ['Chorzów Miasto',[L('k','KŚ','Bytom','6:41','Chorzów Miasto','6:48'),L('w','pieszo','Chorzów Miasto','6:48','Chorzów Rynek','6:54',1),L('b','74','Chorzów Rynek','7:05',RY,'7:31')]],
+ ['Chorzów Batory',[L('k','KŚ','Bytom','6:41','Chorzów Batory','6:53'),L('b','74','Ch. Batory Dworzec PKP','6:55',RY,'7:31')]],
+ ['Bańgów',[L('b','M17',BY,'5:45','Bańgów Zachodnia','6:06'),L('b','M25','Bańgów Zachodnia','6:17',SL,'6:23')]],
+ ['Bańgów',[L('b','M17',BY,'6:15','Bańgów Zachodnia','6:36'),L('b','27','Bańgów Zachodnia','6:46',SL,'6:54')]],
+ ['Bańgów',[L('b','M17',BY,'6:45','Bańgów Zachodnia','7:06'),L('b','M25','Bańgów Zachodnia','7:17',SL,'7:23')]],
+ ['Bańgów',[L('b','M17',BY,'6:45','Bańgów Zachodnia','7:06'),L('b','43','Bańgów Zachodnia','7:17',SL,'7:25')]],
+ ['Bańgów',[L('b','M17',BY,'7:15','Bańgów Zachodnia','7:36'),L('b','43','Bańgów Zachodnia','7:57',SL,'8:05')]],
+ ['Brzeziny Śląskie',[L('b','185',BY,'5:27','Brzeziny Śląskie','5:41',1),L('b','M28','Brzeziny Śląskie','5:47',SL,'6:00')]],
+ ['Brzeziny Śląskie',[L('b','85',BY,'6:26','Brzeziny Śląskie','6:43'),L('b','M28','Brzeziny Śląskie','6:47',SL,'7:00')]],
+ ['Brzeziny Śląskie',[L('b','185',BY,'6:47','Brzeziny Śląskie','7:01'),L('b','M28','Brzeziny Śląskie','7:17',SL,'7:30')]],
+ ['Katowice (M25)',[L('k','KŚ+S1','Bytom','6:10','Katowice','6:41'),L('w','pieszo','Katowice','6:41','Katowice Sądowa','6:45',1),L('b','M25','Katowice Sądowa','7:07',SL,'7:29',1)]],
+ ['Katowice (M28)',[L('k','KŚ+S1','Bytom','6:41','Katowice','7:06'),L('w','pieszo','Katowice','7:06','Katowice Pl. Wolności','7:14',1),L('b','M28','Katowice Pl. Wolności','7:24',SL,'7:39')]]],
+ pm:[
+ ['Chorzów Batory',[L('b','74',SL,'15:59','Ch. Batory Dworzec PKP','16:36'),L('k','KŚ','Chorzów Batory','16:40','Bytom','16:52')]],
+ ['Chorzów Miasto',[L('b','74',SL,'15:59','Chorzów Rynek','16:24'),L('w','pieszo','Chorzów Rynek','16:24','Chorzów Miasto','16:30',1),L('k','KŚ','Chorzów Miasto','16:45','Bytom','16:52')]],
+ ['Chorzów Batory',[L('b','663',RY,'15:14','Ch. Batory Dworzec PKP','15:51'),L('k','KŚ','Chorzów Batory','16:06','Bytom','16:18')]],
+ ['Katowice (M28)',[L('b','M28',SL,'15:01','Katowice Pl. Wolności','15:18',1),L('w','pieszo','Katowice Pl. Wolności','15:18','Katowice','15:26',1),L('k','S1+KŚ','Katowice','15:35','Bytom','16:00')]],
+ ['Brzeziny Śląskie',[L('b','M28',SL,'15:10','Brzeziny Śląskie','15:23',2),L('b','185','Brzeziny Śląskie','15:37',BY,'15:53',1)]],
+ ['Chorzów Miasto',[L('b','74',SL,'15:29','Chorzów Rynek','15:54'),L('w','pieszo','Chorzów Rynek','15:54','Chorzów Miasto','16:00',1),L('k','KŚ','Chorzów Miasto','16:11','Bytom','16:18')]],
+ ['Chorzów Stary',[L('b','22',SK,'15:44','Ch. Stary Dworzec PKP','16:05',1),L('k','KŚ','Chorzów Stary','16:14','Bytom','16:18')]],
+ ['Chorzów Batory',[L('b','663',RY,'15:44','Ch. Batory Dworzec PKP','16:21'),L('k','KŚ','Chorzów Batory','16:40','Bytom','16:52')]],
+ ['Chorzów Stary',[L('b','22',SK,'17:19','Ch. Stary Dworzec PKP','17:40',1),L('k','KŚ','Chorzów Stary','17:47','Bytom','17:51')]],
+ ['Katowice (M25)',[L('b','M25',SL,'15:23','Katowice Sądowa','15:45',1),L('w','pieszo','Katowice Sądowa','15:45','Katowice','15:49',1),L('k','S1+KŚ','Katowice','15:51','Bytom','16:18')]],
+ ['Katowice (M28)',[L('b','M28',SL,'15:31','Katowice Pl. Wolności','15:48',1),L('w','pieszo','Katowice Pl. Wolności','15:48','Katowice','15:56',1),L('k','S1+KŚ','Katowice','16:28','Bytom','16:52')]],
+ ['Chorzów Batory',[L('b','663',RY,'16:14','Ch. Batory Dworzec PKP','16:51'),L('k','KŚ','Chorzów Batory','17:15','Bytom','17:27')]],
+ ['Chorzów Batory',[L('b','74',SL,'16:29','Ch. Batory Dworzec PKP','17:06'),L('k','KŚ','Chorzów Batory','17:15','Bytom','17:27')]],
+ ['Chorzów Miasto',[L('b','74',SL,'16:29','Chorzów Rynek','16:54'),L('w','pieszo','Chorzów Rynek','16:54','Chorzów Miasto','17:00',1),L('k','KŚ','Chorzów Miasto','17:20','Bytom','17:27')]],
+ ['Bańgów',[L('b','M25',SL,'15:29','Bańgów Zachodnia','15:35',2),L('b','M17','Bańgów Zachodnia','15:45',BY,'16:06',1)]],
+ ['Bańgów',[L('b','43',SL,'16:09','Bańgów Zachodnia','16:18'),L('b','M17','Bańgów Zachodnia','16:45',BY,'17:06',1)]],
+ ['Bańgów',[L('b','M25',SL,'16:29','Bańgów Zachodnia','16:35',2),L('b','M17','Bańgów Zachodnia','16:45',BY,'17:06',1)]],
+ ['Bańgów',[L('b','M25',SL,'17:29','Bańgów Zachodnia','17:35',2),L('b','M17','Bańgów Zachodnia','17:45',BY,'18:06',1)]],
+ ['Brzeziny Śląskie',[L('b','M28',SL,'15:40','Brzeziny Śląskie','15:53',2),L('b','185','Brzeziny Śląskie','16:17',BY,'16:33',1)]],
+ ['Brzeziny Śląskie',[L('b','M28',SL,'16:10','Brzeziny Śląskie','16:23',2),L('b','185','Brzeziny Śląskie','16:53',BY,'17:09',1)]],
+ ['Brzeziny Śląskie',[L('b','M28',SL,'16:40','Brzeziny Śląskie','16:53',2),L('b','85','Brzeziny Śląskie','16:54',BY,'17:11',1)]],
+ ['Katowice (M25)',[L('b','M25',SL,'16:23','Katowice Sądowa','16:45',1),L('w','pieszo','Katowice Sądowa','16:45','Katowice','16:49',1),L('k','S1+KŚ','Katowice','17:03','Bytom','17:27')]],
+ ['Katowice (M28)',[L('b','M28',SL,'16:31','Katowice Pl. Wolności','16:48',1),L('w','pieszo','Katowice Pl. Wolności','16:48','Katowice','16:56',1),L('k','S1+KŚ','Katowice','17:03','Bytom','17:27')]],
+ ['Chorzów Stary',[L('b','22',SK,'16:44','Ch. Stary Dworzec PKP','17:05',1),L('k','KŚ','Chorzów Stary','17:23','Bytom','17:27')]],
+ ['Chorzów Batory',[L('b','663',RY,'16:44','Ch. Batory Dworzec PKP','17:21'),L('k','KŚ','Chorzów Batory','17:39','Bytom','17:51')]],
+ ['Chorzów Miasto',[L('b','74',SL,'17:09','Chorzów Rynek','17:34'),L('w','pieszo','Chorzów Rynek','17:34','Chorzów Miasto','17:40',1),L('k','KŚ','Chorzów Miasto','17:44','Bytom','17:51')]],
+ ['Katowice (M28)',[L('b','M28',SL,'17:01','Katowice Pl. Wolności','17:18',1),L('w','pieszo','Katowice Pl. Wolności','17:18','Katowice','17:26',1),L('k','S1+KŚ','Katowice','17:47','Bytom','18:18')]]]};
+/* Pociągi KŚ Bytom ⇄ Chorzów Batory: S82 i S9 (rozkłady KŚ, stan na 16/20.10.2026), S8 – kursy z pierwszej wersji (pn–pt).
+   do: Bytom, Ch. Stary, Ch. Miasto, Ch. Uniwersytet, Ch. Batory · z: odwrotnie. a = codziennie, w = pn–pt */
+const TR={do:[
+ ['S82','6:10 6:14 6:17 6:19 6:22','a'],['S82','8:15 8:20 8:23 8:25 8:28','a'],['S82','10:08 10:12 10:15 10:17 10:20','a'],['S82','11:59 12:03 12:06 12:08 12:11','a'],
+ ['S82','14:05 14:10 14:13 14:15 14:18','a'],['S82','17:08 17:12 17:15 17:17 17:20','a'],['S82','19:09 19:13 19:16 19:18 19:21','a'],['S82','21:06 21:10 21:13 21:15 21:18','a'],
+ ['S9','4:58 5:02 5:06 5:08 5:11','a'],['S9','7:03 7:08 7:11 7:13 7:16','a'],['S9','9:09 9:13 9:16 9:18 9:21','a'],['S9','11:15 11:19 11:22 11:24 11:27','a'],['S9','13:02 13:06 13:09 13:11 13:14','a'],
+ ['S9','15:03 15:07 15:10 15:12 15:15','a'],['S9','16:13 16:17 16:20 16:22 16:25','a'],['S9','18:05 18:09 18:12 18:14 18:17','a'],['S9','20:05 20:09 20:12 20:14 20:17','a'],['S9','22:15 22:19 22:22 22:24 22:27','a'],
+ ['S8','5:44 5:48 5:51 5:53 5:56','w'],['S8','6:41 6:45 6:48 6:50 6:53','w'],['S8','7:37 7:41 7:44 7:46 7:49','w']],
+ z:[['S82','4:43 4:46 4:48 4:52 4:57','a'],['S82','6:49 6:52 6:54 6:57 7:04','a'],['S82','8:55 8:58 9:00 9:03 9:08','a'],['S82','10:40 10:43 10:45 10:48 10:53','a'],
+ ['S82','13:48 13:51 13:53 13:56 14:01','a'],['S82','15:48 15:51 15:53 15:56 16:01','a'],['S82','17:39 17:42 17:44 17:47 17:52','a'],['S82','21:35 21:38 21:40 21:44 21:53','a'],
+ ['S9','5:35 5:38 5:40 5:43 5:48','a'],['S9','7:55 7:58 8:00 8:03 8:08','a'],['S9','9:51 9:54 9:56 9:59 10:04','a'],['S9','11:41 11:44 11:46 11:49 11:54','a'],['S9','12:34 12:37 12:39 12:42 12:47','a'],
+ ['S9','14:37 14:40 14:42 14:45 14:50','a'],['S9','16:40 16:43 16:45 16:48 16:53','a'],['S9','18:41 18:44 18:46 18:49 19:03','a'],['S9','20:30 20:33 20:35 20:38 20:43','a'],
+ ['S8','16:06 16:09 16:11 16:14 16:18','w'],['S8','17:15 17:18 17:20 17:23 17:27','w'],['S8','18:06 18:09 18:11 18:14 18:18','w']]};
+const STA=['Bytom','Chorzów Stary','Chorzów Miasto','Chorzów Uniwersytet','Chorzów Batory'];
+/* Autobusy ZTM przy stacjach (rj.transportgzm.pl, dzień roboczy 30.11.2026) */
+const ML=s=>s.split(' ').map(toM);
+const Z={b74:ML('04:29 04:54 05:25 05:55 06:25 06:55 07:25 07:55 08:25 09:05 09:45 10:25 11:05 11:45 12:25 12:55 13:25 13:55 14:25 14:55 15:25 15:55 16:25 17:05 17:45 18:25 19:16 20:16 21:16 22:24'),
+ s22:ML('04:54 05:23 05:57 06:27 06:57 07:29 07:59 08:29 08:59 09:32 10:12 10:52 11:32 12:12 12:52 13:27 13:57 14:27 14:57 15:29 15:59 16:29 16:59 17:32 18:12 18:52 19:32 20:32 21:32 22:32'),
+ r74:ML('04:56 05:28 05:58 06:28 06:58 07:28 07:58 08:28 09:08 09:48 10:28 11:08 11:48 12:28 12:58 13:28 13:58 14:28 14:58 15:28 15:58 16:28 17:08 17:58 18:58 20:13 21:13 22:13 22:43'),
+ r663:ML('04:54 05:24 05:54 06:24 06:54 07:24 07:54 08:24 09:22 10:22 11:22 12:22 12:54 13:24 13:54 14:24 14:54 15:14 15:44 16:14 16:44 17:14 18:27 19:15 20:15 21:15 22:15'),
+ k22:ML('05:44 06:14 06:44 07:14 07:44 08:19 08:59 09:39 10:19 10:59 11:39 12:14 12:44 13:14 13:44 14:14 14:44 15:14 15:44 16:14 16:44 17:19 17:59 18:44 19:41 20:41 21:41')};
+/* Autobusy przez Bańgów, Dąbrówkę Wielką i Brzeziny (rj.transportgzm.pl, dzień roboczy 30.11.2026). Listy w tej samej kolejności = ten sam kurs */
+const BZ={
+ m17d:{by:ML('05:45 06:15 06:45 07:15 07:45 08:15 09:15 10:15 11:15 12:15 13:15 14:15 14:45 15:15 15:45 16:15 17:15 18:15 19:15 20:15 21:15 22:15'),
+  dw:ML('06:00 06:30 07:00 07:30 08:00 08:30 09:30 10:30 11:30 12:30 13:30 14:30 15:00 15:30 16:00 16:30 17:30 18:30 19:28 20:28 21:28 22:28'),
+  bg:ML('06:06 06:36 07:06 07:36 08:06 08:36 09:36 10:36 11:36 12:36 13:36 14:36 15:06 15:36 16:06 16:36 17:36 18:36 19:34 20:34 21:34 22:34')},
+ b185d:{by:ML('04:47 05:27 06:07 06:47 07:27 08:07 08:47 09:37 10:37 11:37 12:37 13:17 13:57 14:37 15:17 15:57 16:37 17:17 17:57 18:37 19:37 20:37 22:07 22:57'),
+  bz:ML('05:00 05:41 06:21 07:01 07:41 08:21 09:01 09:51 10:51 11:51 12:51 13:31 14:11 14:51 15:31 16:11 16:51 17:31 18:11 18:51 19:50 20:50 22:20 23:10')},
+ b85d:{by:ML('05:25 06:28 07:43 09:15 10:43 13:49 14:40 16:13 17:13 18:40 19:40 21:13 22:19'),bz:ML('05:40 06:43 07:58 09:30 10:58 14:04 14:55 16:28 17:28 18:55 19:54 21:27 22:33')},
+ m28d:{bz:ML('04:49 05:17 05:47 06:17 06:47 07:17 07:47 08:17 08:47 09:17 09:47 10:32 11:17 11:47 12:17 12:47 13:17 13:47 14:17 14:47 15:17 15:47 16:17 16:47 17:17 17:47 18:34 19:34 20:34 21:34 22:34'),
+  dw:ML('04:52 05:21 05:51 06:21 06:51 07:21 07:51 08:21 08:51 09:21 09:51 10:36 11:21 11:51 12:21 12:51 13:21 13:51 14:21 14:51 15:21 15:51 16:21 16:51 17:21 17:51 18:38 19:37 20:37 21:37 22:37'),
+  sl:ML('05:00 05:30 06:00 06:30 07:00 07:30 08:00 08:30 09:00 09:30 10:00 10:45 11:30 12:00 12:30 13:00 13:31 14:01 14:31 15:01 15:31 16:01 16:31 17:01 17:30 18:00 18:47 19:45 20:45 21:45 22:45')},
+ m25d:{sl:ML('05:23 06:23 07:23 08:23 09:23 10:23 11:23 12:23 13:23 14:23 15:23 16:23 17:23 18:23 19:23 20:23 21:23 22:23')},
+ b43d:{bg:ML('05:08 06:02 06:42 07:22 08:02 08:42 09:42 10:42 11:42 12:42 13:42 14:22 15:02 15:42 16:22 17:02 17:42 18:42 19:43 20:43 21:43 22:50')},
+ b27d:{bg:ML('04:51 05:47 06:46 07:28 08:58 09:58 10:58 11:58 12:58 13:58 14:58 15:58 16:58 17:58 18:58 19:52 21:48')},
+ m28z:{sl:ML('05:39 06:09 06:39 07:09 07:39 08:09 08:39 09:09 09:39 10:09 10:39 11:24 12:09 12:39 13:09 13:39 14:09 14:39 15:09 15:39 16:09 16:39 17:09 17:39 18:09 18:39 19:29 20:29 21:29 22:29'),
+  dw:ML('05:48 06:18 06:48 07:18 07:48 08:18 08:48 09:18 09:48 10:18 10:48 11:33 12:18 12:48 13:19 13:49 14:19 14:49 15:19 15:49 16:19 16:49 17:18 17:48 18:18 18:48 19:37 20:37 21:37 22:37'),
+  bz:ML('05:52 06:22 06:52 07:22 07:52 08:22 08:52 09:22 09:52 10:22 10:52 11:37 12:22 12:52 13:23 13:53 14:23 14:53 15:23 15:53 16:23 16:53 17:22 17:52 18:22 18:52 19:40 20:40 21:40 22:40')},
+ m17z:{bg:ML('05:45 06:15 06:45 07:15 07:45 08:45 09:45 10:45 11:45 12:45 13:45 14:45 15:15 15:45 16:15 16:45 17:45 18:45 19:44 20:44 21:44 22:44'),
+  dw:ML('05:51 06:21 06:51 07:21 07:51 08:51 09:51 10:51 11:51 12:51 13:51 14:51 15:21 15:51 16:21 16:51 17:51 18:51 19:50 20:50 21:50 22:50')},
+ m25z:{bg:ML('05:35 06:35 07:35 08:35 09:35 10:35 11:35 12:35 13:35 14:35 15:35 16:35 17:35 18:35 19:34 20:34 21:54 22:34')},
+ b43z:{sl:ML('04:31 05:06 05:49 06:29 07:09 07:49 08:49 09:49 10:49 11:49 12:49 13:29 14:09 14:49 15:29 16:09 16:49 17:49 18:49 19:49 21:29 22:39')},
+ b27z:{sl:ML('04:31 06:08 07:08 08:08 09:08 10:08 11:08 12:08 13:08 14:08 15:08 16:08 17:08 18:08 19:08 20:08 21:08 22:48')},
+ b185z:{bz:ML('04:28 05:03 05:43 06:23 07:03 07:47 08:27 09:17 10:17 11:17 12:17 12:57 13:37 14:17 14:57 15:37 16:17 16:53 17:37 18:17 19:15 20:13 21:23 22:33')},
+ b85z:{bz:ML('04:49 05:46 07:17 08:19 09:48 13:04 14:19 15:53 16:54 18:08 19:12 20:44 21:45')}};
+const BG='Bańgów Zachodnia',DW='Dąbrówka Wielka',BZS='Brzeziny Śląskie';
+/* trip: {line, stops:[[nazwa,czas,est]...]} */
+function busTrips(dir){const T=[],add=(line,st)=>T.push({line,st});const z=BZ;
+ if(dir==='do'){
+  z.m17d.by.forEach((t,i)=>add('M17',[[BY,t],[DW,z.m17d.dw[i]],[BG,z.m17d.bg[i]]]));
+  z.b185d.by.forEach((t,i)=>add('185',[[BY,t],[BZS,z.b185d.bz[i]]]));
+  z.b85d.by.forEach((t,i)=>add('85',[[BY,t],[BZS,z.b85d.bz[i]]]));
+  z.m28d.bz.forEach((t,i)=>add('M28',[[BZS,t],[DW,z.m28d.dw[i]],[SL,z.m28d.sl[i]]]));
+  z.m25d.sl.forEach(t=>add('M25',[[BG,t-6,2],[SL,t]]));
+  z.b43d.bg.forEach(t=>add('43',[[BG,t],[SL,t+8,1]]));
+  z.b27d.bg.forEach(t=>add('27',[[BG,t],[SL,t+8,1]]))}
+ else{
+  z.m28z.sl.forEach((t,i)=>add('M28',[[SL,t],[DW,z.m28z.dw[i]],[BZS,z.m28z.bz[i]]]));
+  z.m25z.bg.forEach(t=>add('M25',[[SL,t-6,2],[BG,t]]));
+  z.b43z.sl.forEach(t=>add('43',[[SL,t],[BG,t+9,1]]));
+  z.b27z.sl.forEach(t=>add('27',[[SL,t],[BG,t+9,1]]));
+  z.m17z.bg.forEach((t,i)=>add('M17',[[BG,t],[DW,z.m17z.dw[i]],[BY,z.m17z.dw[i]+15,1]]));
+  z.b185z.bz.forEach(t=>add('185',[[BZS,t],[BY,t+16,1]]));
+  z.b85z.bz.forEach(t=>add('85',[[BZS,t],[BY,t+17,1]]))}
+ return T}
+const XMIN={[BG]:3,[DW]:2,[BZS]:3};
+function busCombos(stop,dir,day){if(day!=='w')return[];const T=busTrips(dir),out=[],MAXW=40;
+ const at=(tr,n)=>tr.st.find(x=>x[0]===n);
+ const leg=(tr,a,b)=>{const A=at(tr,a),B=at(tr,b);return{t:'b',line:tr.line,from:a,dep:A[1],to:b,arr:B[1],est:!!B[2],estDep:A[2]===2}};
+ const first=T.filter(t=>at(t,dir==='do'?BY:SL)),second=T.filter(t=>at(t,dir==='do'?SL:BY)&&!at(t,dir==='do'?BY:SL));
+ first.forEach(f=>[BG,DW,BZS].forEach(x=>{const fx=at(f,x);if(!fx)return;
+  if(dir==='do'){const fb=at(f,BY);if(!fb||fx[1]<fb[1])return;
+   const cands=second.filter(g=>{const gx=at(g,x),gs=at(g,SL);return gx&&gs&&gs[1]>gx[1]&&gx[1]>=fx[1]+XMIN[x]&&gx[1]-fx[1]<=MAXW});
+   const byLine={};cands.forEach(g=>{const k=g.line,d=at(g,x)[1];if(!byLine[k]||d<at(byLine[k],x)[1])byLine[k]=g});
+   Object.values(byLine).forEach(g=>{const legs=[leg(f,BY,x),leg(g,x,SL)];if(stop!==SL){const a=legs[1].arr;legs.push({t:'w',line:'pieszo',from:SL,to:stop,dep:a,arr:a+wk(SL,stop),est:true})}
+    out.push({via:x,legs})})}
+  else{const fs=at(f,SL);if(!fs||fx[1]<fs[1])return;
+   const cands=second.filter(g=>{const gx=at(g,x),gb=at(g,BY);return gx&&gb&&gb[1]>gx[1]&&gx[1]>=fx[1]+XMIN[x]&&gx[1]-fx[1]<=MAXW});
+   const byLine={};cands.forEach(g=>{const k=g.line,d=at(g,x)[1];if(!byLine[k]||d<at(byLine[k],x)[1])byLine[k]=g});
+   Object.values(byLine).forEach(g=>{const legs=[leg(f,SL,x),leg(g,x,BY)];if(stop!==SL){const m=wk(stop,SL),d=legs[0].dep;legs.unshift({t:'w',line:'pieszo',from:stop,to:SL,dep:d-m,arr:d,est:true})}
+    out.push({via:x,legs})})}}));
+ return out}
+const KB=(t,line,from,dep,to,arr,est)=>({t,line,from,dep,to,arr,est:!!est});
+function ksCombos(stop,dir,day){if(day!=='w')return[];const out=[],MIN=3,MAXW=40;
+ const nx=(l,t)=>l.find(x=>x>=t),pv=(l,t)=>{let q=null;for(const x of l)if(x<=t)q=x;return q};
+ TR[dir].forEach(([ln,ts])=>{const v=ts.split(' ').map(toM);
+  if(dir==='do'){const ar=b=>b+(stop===RY?36:35);
+   let b=nx(Z.b74,v[4]+MIN);if(b!=null&&b-v[4]<=MAXW)out.push({via:'Chorzów Batory',legs:[KB('k',ln,'Bytom',v[0],'Chorzów Batory',v[4]),KB('b','74','Ch. Batory Dworzec PKP',b,stop,ar(b),stop!==RY)]});
+   b=nx(Z.b74,v[2]+7-10);if(b!=null&&b+10-v[2]<=MAXW)out.push({via:'Chorzów Miasto',legs:[KB('k',ln,'Bytom',v[0],'Chorzów Miasto',v[2]),KB('w','pieszo','Chorzów Miasto',v[2],'Chorzów Rynek',v[2]+6,1),KB('b','74','Chorzów Rynek',b+10,stop,ar(b),stop!==RY)]});
+   b=nx(Z.s22,v[1]+MIN);if(b!=null&&b-v[1]<=MAXW){const a=b+22,m=wk(SK,stop);out.push({via:'Chorzów Stary',legs:[KB('k',ln,'Bytom',v[0],'Chorzów Stary',v[1]),KB('b','22','Ch. Stary Dworzec PKP',b,SK,a,1),KB('w','pieszo',SK,a,stop,a+m,1)]})}
+  }else{const o=stop===RY?0:1;
+   [['74',Z.r74,38],['663',Z.r663,37]].forEach(([line,l,off])=>{const q=pv(l,v[0]-MIN-off);if(q!=null&&v[0]-q-off<=MAXW)out.push({via:'Chorzów Batory',legs:[KB('b',line,stop,q+o,'Ch. Batory Dworzec PKP',q+off),KB('k',ln,'Chorzów Batory',v[0],'Bytom',v[4])]})});
+   let q=pv(Z.r74,v[2]-1-6-26);if(q!=null&&v[2]-q-32<=MAXW)out.push({via:'Chorzów Miasto',legs:[KB('b','74',stop,q+o,'Chorzów Rynek',q+26,1),KB('w','pieszo','Chorzów Rynek',q+26,'Chorzów Miasto',q+32,1),KB('k',ln,'Chorzów Miasto',v[2],'Bytom',v[4])]});
+   q=pv(Z.k22,v[3]-MIN-21);if(q!=null&&v[3]-q-21<=MAXW){const m=wk(stop,SK);out.push({via:'Chorzów Stary',legs:[KB('w','pieszo',stop,q-m,SK,q,1),KB('b','22',SK,q,'Ch. Stary Dworzec PKP',q+21,1),KB('k',ln,'Chorzów Stary',v[3],'Bytom',v[4])]})}}});
+ return out}
+const WALK={[RY+'|'+SL]:4,[SK+'|'+SL]:7,[SK+'|'+RY]:8};
+const wk=(a,b)=>WALK[a+'|'+b]||WALK[b+'|'+a]||5;
+const HINT={'Bańgów Zachodnia':'M17 i autobusy M25/43/27 stają po przeciwnych stronach ulicy (stanowiska 1 i 2) – min. 3 min','Dąbrówka Wielka':'M17 i M28 stają na tym samym słupku – przesiadka bez przechodzenia',
+ 'Brzeziny Śląskie':'185/85 i M28 stają po przeciwnych stronach ulicy (stanowiska 1 i 2) – min. 3 min',
+ 'Chorzów Batory':'przystanek „Dworzec PKP” przy wyjściu z dworca','Ch. Batory Dworzec PKP':'z przystanku na perony stacji Chorzów Batory',
+ 'Chorzów Stary':'przystanek „Chorzów Stary Dworzec PKP” przy stacji','Ch. Stary Dworzec PKP':'na peron stacji Chorzów Stary',
+ 'Chorzów Miasto':'z dworca pieszo na przystanek Chorzów Rynek (~6 min)','Chorzów Rynek':'z przystanku pieszo na stację Chorzów Miasto (~6 min)',
+ 'Katowice':'Sądowa (M25) tuż obok dworca, Plac Wolności (M28) ok. 8 min pieszo','Katowice Sądowa':'Sądowa jest tuż obok dworca PKP',
+ 'Katowice Pl. Wolności':'z Placu Wolności ok. 8 min pieszo na dworzec PKP',
+ [RY]:'Rynek ⇄ Śląska to ok. 250 m (~4 min pieszo)',[SL]:'Rynek ⇄ Śląska to ok. 250 m (~4 min pieszo)',[SK]:'Plac Skargi – ok. 7–8 min pieszo do Rynku i na Śląską'};
+const COL={'2':'#b5651d','5':'#b5651d','9':'#b5651d','30':'#b5651d','M14':'#00897b','M1':'#3949ab','S1':'#0b6b3a','M3':'#c2185b','S8':'#0b6b3a','S9':'#0b6b3a','S82':'#0b6b3a','91':'#d93a26','KŚ':'#0b6b3a','KŚ+S1':'#0b6b3a','S1+KŚ':'#0b6b3a','M17':'#7c3aed','185':'#6b7080','85':'#6b7080','M28':'#e08a00','M25':'#1f5fd6','74':'#0a9fb0','663':'#0a9fb0','22':'#8a5a33','43':'#56607a','27':'#56607a','118':'#2f6f8f','146':'#7a4f9a','183':'#3f7d4e','227':'#9a5b2f','M21':'#c0392b','127':'#56607a','623N':'#1d2433','3':'#b5651d','42':'#56607a','148':'#56607a','740':'#56607a','5':'#56607a','72':'#56607a','133':'#56607a'};
+const col=l=>COL[l]||'#56607a';
+/* Jakdojade – wyszukiwanie z przystanku na dziś i godzinę */
+const JDC={[BY]:'50.3466:18.9137','Bytom':'50.3466:18.9137',[RY]:'50.3047:19.0290',[SL]:'50.3060:19.0262',[SK]:'50.3018:19.0226',
+ 'Bańgów Zachodnia':'50.3233:19.0590','Brzeziny Śląskie':'50.3552:18.9877','Chorzów Miasto':'50.2991:18.9536','Chorzów Rynek':'50.2969:18.9543',
+ 'Chorzów Stary':'50.3139:18.9702','Ch. Stary Dworzec PKP':'50.3139:18.9702','Chorzów Batory':'50.2743:18.9231','Ch. Batory Dworzec PKP':'50.2743:18.9231',
+ 'Katowice':'50.2577:19.0170','Katowice Sądowa':'50.2584:19.0136','Katowice Pl. Wolności':'50.2598:19.0112'};
+const JDN={'Bytom':BY,'Ch. Stary Dworzec PKP':'Chorzów Stary Dworzec PKP','Ch. Batory Dworzec PKP':'Chorzów Batory Dworzec PKP','Katowice':'Katowice Dworzec PKP','Katowice Pl. Wolności':'Katowice Plac Wolności',[SK]:'Siemianowice Plac Skargi','Chorzów Miasto':'Chorzów Miasto Dworzec PKP'};
+function jd(a,b,t){const x=new Date(),fn=JDN[a]||a,tn=JDN[b]||b,q=new URLSearchParams({fn,tn});if(JDC[a])q.set('fc',JDC[a]);if(JDC[b])q.set('tc',JDC[b]);
+ q.set('d',pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'+String(x.getFullYear()).slice(2));q.set('h',fmt(Math.max(0,t-2)));q.set('aro','0');q.set('t','1');
+ const sl=s=>encodeURIComponent(s.replace(/\s+/g,'-'));return'https://jakdojade.pl/katowice/trasa/z--'+sl(fn)+'--do--'+sl(tn)+'?'+q}
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,x%31+1)}
+function holiday(dt){const k=pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+ const F={'01-01':'Nowy Rok','01-06':'Trzech Króli','05-01':'Święto Pracy','05-03':'3 Maja','08-15':'Wniebowzięcie NMP','11-01':'Wszystkich Świętych','11-11':'Święto Niepodległości','12-24':'Wigilia','12-25':'Boże Narodzenie','12-26':'Drugi dzień Świąt'};
+ if(F[k])return F[k];const e=easter(dt.getFullYear());for(const[n,t]of[[0,'Wielkanoc'],[1,'Poniedziałek Wielkanocny'],[49,'Zielone Świątki'],[60,'Boże Ciało']]){const d=new Date(e.getFullYear(),e.getMonth(),e.getDate()+n);if(d.toDateString()===dt.toDateString())return t}return''}
+function autoDay(){const d=new Date(),h=holiday(d);if(h||d.getDay()===0)return['n',h];return[d.getDay()===6?'s':'w',h]}
+const DAYN={w:'dni robocze',s:'sobota',n:'niedziela / święto'};
+const nowM=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+
+const S={af:'',at:'',rec:[],stop:BY,dir:'do',mode:'dep',f:'all',mapKey:null,heroMap:false,ddStop:null,ddKey:null,day:autoDay()[0],t:nowM(),follow:true,open:null};
+try{const o=JSON.parse(localStorage.getItem('planerV2')||'{}');if(o.hc)document.documentElement.classList.add('noctl');if(['do','z','x'].includes(o.dir))S.dir=o.dir;if(o.af)S.af=o.af;if(o.at)S.at=o.at;if(Array.isArray(o.rec))S.rec=o.rec}catch(e){}
+const fromHash=()=>{return;const h=location.hash.slice(1),s=STOPS.find(x=>x.hash===h);if(s)S.stop=s.id};fromHash();
+const save=()=>{try{localStorage.setItem('planerV2',JSON.stringify({stop:S.stop,dir:S.dir,f:S.f,af:S.af,at:S.at,rec:S.rec,hc:document.documentElement.classList.contains('noctl')}))}catch(e){}};
+
+/* ---- budowa połączeń dla przystanku ---- */
+function build(stop,dir,day){return stop===BY?[...buildOne(RY,dir,day),...buildOne(SL,dir,day)]:buildOne(stop,dir,day)}
+function buildOne(stop,dir,day){const out=[];
+ if(dir==='do'){const r=T.am.ride[day];T.am[day].split(' ').forEach(s=>{const d=toM(s),a=d+r;
+   out.push({via:'bez przesiadki',legs:[{t:'b',line:'91',from:BY,dep:d,to:stop,arr:stop===RY?a:a-1,est:stop!==RY}]})})}
+ else{const r=T.pm.ride[day];T.pm[day].split(' ').forEach(s=>{if(s.endsWith('x'))return;const d=toM(s);
+   out.push({via:'bez przesiadki',legs:[{t:'b',line:'91',from:stop,dep:stop===RY?d:d+1,to:BY,arr:d+r}]})})}
+ if(day==='w')C[dir==='do'?'am':'pm'].filter(([via])=>/^Katowice/.test(via)).forEach(([via,lg])=>{const legs=lg.map(l=>({...l}));
+  if(dir==='do'){const z=legs[legs.length-1];if(z.to!==stop){const m=wk(z.to,stop);legs.push({t:'w',line:'pieszo',from:z.to,to:stop,dep:z.arr,arr:z.arr+m,est:true})}}
+  else{const a=legs[0];if(a.from!==stop){const m=wk(stop,a.from);legs.unshift({t:'w',line:'pieszo',from:stop,to:a.from,dep:a.dep-m,arr:a.dep,est:true})}}
+  out.push({via,legs})});
+ ksCombos(stop,dir,day).forEach(c=>out.push(c));
+ busCombos(stop,dir,day).forEach(c=>out.push(c));
+ const seen=new Set();
+ return out.map(c=>{const ride=c.legs.filter(l=>l.t!=='w');let slack=99;
+   for(let i=1;i<c.legs.length;i++){const l=c.legs[i];if(l.t==='w')continue;let j=i-1,w=0;while(j>=0&&c.legs[j].t==='w'){w+=c.legs[j].arr-c.legs[j].dep;j--}if(j>=0)slack=Math.min(slack,l.dep-c.legs[j].arr-w)}
+   return{...c,s:c.legs[0].dep,e:c.legs[c.legs.length-1].arr,x:ride.length-1,slack,est:c.legs.some(l=>l.est)}})
+  .filter(c=>{const k=c.s+'|'+c.e+'|'+c.legs.map(l=>l.line).join();if(seen.has(k))return false;seen.add(k);return true})}
+const beats=(b,a)=>b!==a&&b.s>=a.s&&b.e<=a.e&&(b.s>a.s||b.e<a.e||b.x<a.x||(b.x===a.x&&b.slack>a.slack));
+const hasK=c=>c.legs.some(l=>l.t==='k');
+/* Pełne przeszukanie sieci (wszystkie linie i przystanki z mapy, do 2 przesiadek) – liczone raz na dzień i kierunek */
+const RAPC={};
+function rapDay(stop,dir,day){const k=stop+'|'+dir+'|'+day;if(RAPC[k])return RAPC[k];
+ const S0=stop===BY?[RY,SL]:[stop],src=dir==='do'?[BY]:S0,dst=dir==='do'?S0:[BY,BYK],res=[],seen=new Set();let t=180;
+ for(let it=0;it<400&&t<1440;it++){let js;try{js=raptor(src,dst,t,day)}catch(e){break}if(!js.length)break;let nx=1e9;
+  js.forEach(legs=>{const ride=legs.filter(l=>l.t!=='w');if(!ride.length)return;nx=Math.min(nx,ride[0].dep+1);
+   const s0=legs[0].dep,e0=legs[legs.length-1].arr,kk=s0+'|'+e0+'|'+ride.map(l=>l.line).join('+');if(seen.has(kk))return;seen.add(kk);
+   let slack=99;for(let i=1;i<legs.length;i++){const l=legs[i];if(l.t==='w')continue;let j=i-1,w=0;while(j>=0&&legs[j].t==='w'){w+=legs[j].arr-legs[j].dep;j--}if(j>=0)slack=Math.min(slack,l.dep-legs[j].arr-w)}
+   res.push({via:ride.length>1?ride.slice(0,-1).map(l=>sh(l.to)).join(', '):'bez przesiadki',legs,s:s0,e:e0,x:ride.length-1,slack,est:legs.some(l=>l.est)})});
+  t=nx>t&&nx<1e9?nx:t+1}
+ return RAPC[k]=res}
+function withRap(list,stop,dir,day){const key=c=>c.s+'|'+c.e+'|'+c.legs.filter(l=>l.t!=='w').map(l=>l.line).join('+'),have=new Set(list.map(key));
+ return list.concat(rapDay(stop,dir,day).filter(c=>!have.has(key(c))))}
+function plan(stop,dir,day,mode,t){const all=withRap(build(stop,dir,day),stop,dir,day).filter(c=>S.f==='all'||(S.f==='ks'?hasK(c):!hasK(c))),WIN=day==='w'?180:300;
+ const inW=all.filter(c=>mode==='dep'?c.s>=t&&c.s<=t+WIN:c.e<=t&&c.e>=t-WIN);
+ const opt=inW.filter(a=>!inW.some(b=>beats(b,a)));
+ opt.sort((a,b)=>a.s-b.s||a.e-b.e);
+ let show=mode==='dep'?opt.slice(0,6):opt.slice(-6);
+ const rest=inW.filter(c=>!show.includes(c)).sort((a,b)=>a.s-b.s||a.e-b.e);
+ let best=null;if(show.length)best=mode==='dep'?show.reduce((m,c)=>c.e<m.e||(c.e===m.e&&c.slack>m.slack)?c:m):show.reduce((m,c)=>c.s>m.s?c:m);
+ const fast=show.length?show.reduce((m,c)=>(c.e-c.s)<(m.e-m.s)?c:m):null;
+ return{show,rest,best,fast,all}}
+
+/* ---- widok ---- */
+const bar=(c,lo,hi)=>{const sp=Math.max(1,hi-lo);return`<div class="bar">${c.legs.map(l=>{const L=(l.dep-lo)/sp*100,W=Math.max(1.5,(l.arr-l.dep)/sp*100);
+ return l.t==='w'?`<span class="seg2 w" style="left:${L}%;width:${W}%"></span>`:`<span class="seg2" style="left:${L}%;width:${W}%;background:${col(l.line)}">${W>9?esc(l.line):''}</span>`}).join('')}</div>`};
+function legsHtml(c){let h='',prev=null,walk=0;
+ c.legs.forEach(l=>{
+  if(l.t==='w'){walk+=l.arr-l.dep;h+=`<li><span class="ln w">pieszo</span><div><b>~${fmt(l.dep)} ${esc(l.from)} → ~${fmt(l.arr)} ${esc(l.to)}</b><small>ok. ${l.arr-l.dep} min pieszo</small></div><span></span></li>`;return}
+  if(prev){const w=l.dep-prev.arr-walk,hn=HINT[prev.to]||HINT[l.from]||'';
+   h+=`<li class="x"><span>⇄</span><div><b>Przesiadka: ${esc(prev.to===l.from?prev.to:prev.to+' → '+l.from)} · ${w} min${walk?' + '+walk+' min pieszo':''}</b>${hn?`<small>${esc(hn)}</small>`:''}${w<5?'<small><b style="display:inline;color:var(--red)">Ciasna przesiadka – sprawdź opóźnienie w Jakdojade</b></small>':''}</div></li>`}
+  h+=`<li><span class="ln" style="background:${col(l.line)}">${esc(l.line)}</span><div><b>${l.estDep?'~':''}${fmt(l.dep)} ${esc(l.from)} → ${l.est?'~':''}${fmt(l.arr)} ${esc(l.to)}</b><small>${l.t==='k'?'pociąg Koleje Śląskie':'autobus ZTM'} · ${l.arr-l.dep} min</small></div><a href="${esc(jd(l.from,l.to,l.dep))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>`;
+  prev=l;walk=0});
+ return`<ul class="legs">${h}</ul>`}
+const tags=(c,P)=>{const t=[];if(c===P.best)t.push(['y',S.mode==='dep'?'Najwcześniej na miejscu':'Najpóźniejszy wyjazd']);if(c===P.fast)t.push(['',`Najszybsze · ${c.e-c.s} min`]);
+ t.push(['',c.x?(c.x===1?'1 przesiadka':c.x+' przesiadki'):'bez przesiadki']);if(c.slack<5&&c.x)t.push(['r','ciasno']);return t};
+const isToday=()=>S.day===autoDay()[0];
+function xfers(c){const o=[];let prev=null,walk=0;c.legs.forEach(l=>{if(l.t==='w'){walk+=l.arr-l.dep;return}if(prev)o.push({w:l.dep-prev.arr-walk,walk,at:prev.to});prev=l;walk=0});return o}
+function chain(c){let h='',prev=null,walk=0;c.legs.forEach((l,i)=>{
+  if(l.t==='w'){walk+=l.arr-l.dep;if(!prev&&i===0)h+=`<span class="pw">pieszo ${l.arr-l.dep} min →</span>`;else if(i===c.legs.length-1)h+=`<span class="pw">→ pieszo ${l.arr-l.dep} min</span>`;return}
+  if(prev){const w=l.dep-prev.arr-walk;h+=`<span class="xw${w>=5?' ok':''}" title="Przesiadka: ${esc(prev.to)}">⇄ ${w} min${walk?' +'+walk+' pieszo':''}</span>`}
+  h+=`<span class="lc"><i style="background:${col(l.line)}">${esc(l.line)}</i>${fmt(l.dep)} – ${l.est?'~':''}${fmt(l.arr)}</span>`;prev=l;walk=0});return`<span class="ch">${h}</span>`}
+const sh=x=>x.replace('Siemianowice ','Siem. ').replace('Dworzec PKP','PKP');
+function legList(c){let h='',prev=null,walk=0;c.legs.forEach(l=>{
+  if(l.t==='w'){walk+=l.arr-l.dep;h+=`<li><i class="wk">pieszo</i><div><b>~${fmt(l.dep)}</b> ${esc(sh(l.from))} → <b>~${fmt(l.arr)}</b> ${esc(sh(l.to))} <span>(${l.arr-l.dep} min)</span></div></li>`;return}
+  if(prev){const w=l.dep-prev.arr-walk,pd=liveNum(prev),ld=liveNum(l),w2=w-pd+ld;h+=`<li class="xl"><em class="${(pd||ld)?(w2<2?'':'ok'):(w>=5?'ok':'')}">⇄ przesiadka ${w} min${(pd||ld)?(w2<0?' · przesiadka przepadnie przez opóźnienie':' · po opóźnieniach '+w2+' min'+(w2<2?' – zagrożona':'')):''} · ${esc(sh(prev.to===l.from?prev.to:l.from))}</em></li>`}
+  h+=`<li><i style="background:${col(l.line)}">${esc(l.line)}</i><div><b>${fmt(l.dep)}</b>${liveTag(l)} ${esc(sh(l.from))} → <b>${l.est?'~':''}${fmt(l.arr)}</b>${realArr(l)} ${esc(sh(l.to))}</div></li>`;prev=l;walk=0});
+ return`<ul class="lg">${h}</ul>`}
+const xtxt=c=>{const x=xfers(c);return x.length?'przesiadka '+x.map(o=>o.w+(o.walk?'+'+o.walk:'')+' min').join(', '):'bez przesiadki'};
+function rowList(list,P,lo,hi,id){const n=nowM();return list.map(c=>{const k=ckey(c),gone=isToday()&&c.s<n,f=c.legs[0].from,t=c.legs[c.legs.length-1].to;
+ return`<li class="${gone?'gone':''}${k===S.mapKey?' sel':''}" aria-current="${c===P.best}"><button class="cr" data-m="${esc(k)}" aria-label="Pokaż połączenie ${fmt(c.s)}–${fmt(c.e)} na mapie">
+ <span class="go"><b>${fmt(c.s)} → ${c.est?'~':''}${fmt(c.e)}</b>${realEnd(c)}<small class="st">${esc(sh(f))} → ${esc(sh(t))}</small><small class="${c.x?'xt':''}">${c.e-c.s} min · ${esc(xtxt(c))}</small></span>
+ ${legList(c)}
+ <span class="tags">${tags(c,P).filter(([k2,t2])=>!/przesiad/.test(t2)).map(([k2,t2])=>`<span class="tag ${k2}">${esc(t2)}</span>`).join('')}<span class="tag mp">${S.open===k?'ukryj mapę ↑':'mapa ↓'}</span></span></button>${S.open===k?`<div class="inl rowmap">${miniMap(c)}<div class="acts"><a href="${esc(jd(c.legs[0].from,c.legs[c.legs.length-1].to,c.s))}" target="_blank" rel="noopener">Na żywo w Jakdojade ↗</a></div></div>`:''}</li>`}).join('')}
+
+function stampLeg(stamps,put,prev,l,walk){const n=cn(l.from);
+ if(prev){const w=l.dep-prev.arr-walk,arr=stamps[n]&&stamps[n].length?stamps[n].pop():null;
+  put(n,(arr?arr[0]+' ':'')+'⇄'+w+'′ '+fmt(l.dep)+' '+l.line,'x')}else put(n,fmt(l.dep)+' '+l.line,'d');
+ put(cn(l.to),fmt(l.arr),'a')}
+const ovl=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+function declutter(root){const box=root.getBoundingClientRect();if(!box.width)return;const placed=[],dots=[];
+ const pts=[...root.querySelectorAll('.pt')];pts.forEach(pt=>{const i=pt.querySelector('i');if(i)dots.push(i.getBoundingClientRect())});
+ pts.sort((a,b)=>(b.querySelectorAll('em').length)-(a.querySelectorAll('em').length));
+ pts.forEach(pt=>{const sp=pt.querySelector(':scope>span');if(!sp||getComputedStyle(sp).display==='none')return;
+  const orig=['sr','sl','sb','st'].find(c=>pt.classList.contains(c))||'sr';let best=orig,bs=1e12;
+  for(const o of [orig,'sr','sl','sb','st']){pt.classList.remove('sr','sl','sb','st');pt.classList.add(o);const q=sp.getBoundingClientRect();
+   let sc=0;placed.forEach(x=>sc+=ovl(q,x));dots.forEach(x=>sc+=ovl(q,x)*.5);
+   sc+=(Math.max(0,box.left-q.left)+Math.max(0,q.right-box.right))*q.height*3+(Math.max(0,box.top-q.top)+Math.max(0,q.bottom-box.bottom))*q.width*3;
+   if(sc<bs){bs=sc;best=o}if(sc===0)break}
+  pt.classList.remove('sr','sl','sb','st');pt.classList.add(best);placed.push(sp.getBoundingClientRect())})}
+function declutterAll(){document.querySelectorAll('.map').forEach(declutter)}
+function miniMap(R){const off=(a,b,o)=>{if(!o)return[a,b];const dx=b[0]-a[0],dy=b[1]-a[1],L2=Math.hypot(dx,dy)||1;return[[a[0]-dy/L2*o,a[1]+dx/L2*o],[b[0]-dy/L2*o,b[1]+dx/L2*o]]};
+ const base=LN.map(l=>{let d='';for(let i=0;i<l.p.length-1;i++){const[a,b]=off(ST[l.p[i]],ST[l.p[i+1]],l.o||0);d+=`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`}return`<path d="${d}" stroke="${l.c}" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".2"/>`}).join('');
+ const stamps={},put=(n,t,c)=>(stamps[n]=stamps[n]||[]).push([t,c]),on=new Set();let rs='',prev=null,walk=0;
+ R.legs.forEach(l=>{const np=nodePath(l.line,l.from,l.to);np.forEach(n=>on.add(n));const pts=np.map(n=>ST[n].slice(0,2).join(' ')).join(' L');
+  if(l.t==='w'){walk+=l.arr-l.dep;if(np.length>1)rs+=`<path d="M${pts}" stroke="#56607a" stroke-width="4" stroke-dasharray="3 5" fill="none" vector-effect="non-scaling-stroke"/>`;return}
+  rs+=`<path d="M${pts}" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="M${pts}" stroke="${col(l.line)}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  stampLeg(stamps,put,prev,l,walk);prev=l;walk=0});
+ {const z=R.legs[R.legs.length-1];if(z.t==='w'&&ST[cn(z.to)])put(cn(z.to),'~'+fmt(z.arr),'a')}
+ return`<div class="map" aria-label="Mapa połączenia"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${base}${rs}</svg><div class="pts">${Object.keys(ST).map(n=>{const[x,y,sd,mid]=ST[n],r=on.has(n),st=(stamps[n]||[]).length,small=mid||(!r&&!st);
+  return`<button type="button" class="pt s${sd}${small?' mid':''}${small&&st?' lab':''}${r?' on':' dim far'}" data-stop="${esc(n)}" style="left:${x}%;top:${y}%" aria-label="Odjazdy: ${esc(n)}"><i></i><span>${esc(n.replace('Siemianowice ','Siem. '))}${(stamps[n]||[]).map(([t,c])=>`<em class="${c}">${esc(t)}</em>`).join('')}</span></button>`}).join('')}</div></div>`}
+function renderDD(){if(!$('#ddl'))return;const t=S.t,mode=S.mode;
+ $('#ddl').innerHTML=STOPS.map(s=>{const P=plan(s.id,S.dir,S.day,mode,t),b=P.best,ex=S.ddStop===s.id;
+  return`<li><button class="sb" data-stop="${esc(s.id)}" aria-expanded="${ex}"><b>${esc(s.id)}</b><small>${esc(s.lines)}</small>
+  <em>${b?fmt(b.s)+' → '+fmt(b.e):'—'}<small>${b?(b.e-b.s)+' min · '+(b.x?'przesiadka':'bez przesiadki'):'brak kursów'}</small></em>
+  <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7l5 6 5-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  ${ex?`<div class="sub"><p>${S.dir==='do'?'Z Bytomia Dworca':'Do Bytomia Dworca'} · ${mode==='dep'?'odjazd od':'przyjazd do'} ${fmt(t)} · ${DAYN[S.day]}${S.f!=='all'?' · '+(S.f==='ks'?'z pociągiem KŚ':'tylko autobusy'):''} – dotknij połączenia, aby zobaczyć mapę</p>
+   ${P.show.length?`<ol>${P.show.map(c=>{const k=ckey(c),open=S.ddKey===k;return`<li><button class="cb" data-ck="${esc(k)}" aria-expanded="${open}"><b>${fmt(c.s)} → ${c.est?'~':''}${fmt(c.e)}</b>
+    <span>${esc(c.x?c.legs.filter(l=>l.t!=='w').map(l=>l.line).join(' ⇄ '):'91 bez przesiadki')}${c===P.best?'<span class="bst">najlepsze</span>':''}</span><small>${c.e-c.s} min${c.x?' · '+esc(xtxt(c)):''}</small></button>
+    ${open?`<div class="inl">${miniMap(c)}<div style="margin-top:8px">${legList(c)}</div><div class="acts"><a href="${esc(jd(c.legs[0].from,c.legs[c.legs.length-1].to,c.s))}" target="_blank" rel="noopener">Na żywo w Jakdojade ↗</a><button class="tg" data-full="1">Duża mapa na stronie ↓</button></div></div>`:''}</li>`}).join('')}</ol>`:'<p class="empty">Brak połączeń w tym oknie – zmień godzinę.</p>'}</div>`:''}</li>`}).join('');
+ const st=STOPS.find(s=>s.id===S.stop);$('#ddName').textContent=st.id;$('#ddSub').textContent=st.lines}
+function render(){
+ if(S.follow&&isToday())S.t=nowM();
+ document.documentElement.classList.toggle('mx',S.dir==='x');
+ if(S.dir==='x'){renderAny();return}
+ document.querySelectorAll('[data-dir]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===S.dir));
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+ document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.f));
+ document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===S.day));
+ $('#now').classList.toggle('on',S.follow&&isToday());$('#hc').textContent=document.documentElement.classList.contains('noctl')?'Pokaż ustawienia (odjazd, godzina, środek transportu)':'Ukryj ustawienia';
+ if(document.activeElement!==$('#tm'))$('#tm').value=fmt(S.t);
+ const SN='Siemianowice (Rynek / Śląska)',A=S.dir==='do'?BY:SN,B=S.dir==='do'?SN:BY;
+ $('#ttl').innerHTML=`${esc(A)} → ${esc(B)}<small>najszybsze połączenia, także z przesiadką</small>`;
+ const[ad,hn]=autoDay();$('#stat').textContent=`Dziś: ${DAYN[ad]}${hn?' ('+hn+')':''}${S.day!==ad?' · podgląd: '+DAYN[S.day]:''} · ${S.mode==='dep'?'odjazd od':'przyjazd do'} ${fmt(S.t)}${S.day!=='w'?' · w weekend tylko linia 91':''}${S.f!=='all'?' · filtr: '+(S.f==='ks'?'z pociągiem KŚ':'tylko autobusy'):''}`;
+ renderDD();
+ const P=plan(S.stop,S.dir,S.day,S.mode,S.t),b=P.best;
+ /* karta polecana */
+ if(!b)$('#hero').innerHTML=`<p class="lbl">${esc(A)} → ${esc(B)}</p><h2>Brak połączeń w tym oknie</h2><p class="note">Zmień godzinę albo użyj „Później ›” / „‹ Wcześniej”.</p>`;
+ else{const n=nowM(),m=b.s-n;let cd='';if(isToday()&&S.mode==='dep')cd=m>=0?`<span class="cd">Odjazd za <b>${dur(m)}</b></span>`:'';
+  const bb=P.show.filter(c=>c!==b&&c.x===0)[0],bt=P.show.filter(c=>c!==b&&c.x>0)[0];
+  $('#hero').innerHTML=`<p class="lbl">${S.mode==='dep'?'Najlepsze połączenie od '+fmt(S.t):'Najlepsze, by być na miejscu do '+fmt(S.t)} · ${DAYN[S.day]}</p>
+  <h2>${b.x?esc(b.legs.filter(l=>l.t!=='w').map(l=>l.line).join(' + '))+' przez '+esc(b.via):'Autobus 91 bez przesiadki'}</h2>
+  <div class="big"><button class="hgo" data-h="1" data-m="${esc(ckey(b))}" aria-label="Pokaż na mapie"><div class="t">${fmt(b.s)}</div><div class="p">${esc(b.legs[0].from)}</div></button>${bar(b,b.s,b.e)}<button class="hgo end" data-h="1" data-m="${esc(ckey(b))}" aria-label="Pokaż na mapie"><div class="t">${b.legs[b.legs.length-1].est?'~':''}${fmt(b.e)}</div>${realEnd(b)}<div class="p">${esc(b.legs[b.legs.length-1].to)}</div></button></div>
+  <div class="badges"><span class="badge y">${b.e-b.s} min w drodze</span><span class="badge">${b.x?(b.x===1?'1 przesiadka':b.x+' przesiadki'):'bez przesiadki'}</span>${b===P.fast?'<span class="badge">najszybsze w tym oknie</span>':''}${b.slack<5&&b.x?'<span class="badge r">ciasna przesiadka</span>':''} ${cd}</div>
+  <div style="margin:10px 0 0">${legList(b)}</div>${S.heroMap?`<div class="inl">${miniMap(b)}</div>`:''}<p class="note" style="margin-top:6px">${esc(xtxt(b))}${xfers(b).map(o=>' · '+o.at).join('')} · <button class="tg" data-m="${esc(ckey(b))}" data-h="1">${S.heroMap?'ukryj mapę ↑':'pokaż mapę ↓'}</button></p>
+  ${bb||bt?`<p class="note">${bb?`Bez przesiadki: ${fmt(bb.s)} → ${fmt(bb.e)} (${bb.e-bb.s} min). `:''}${bt?`Z przesiadką: ${fmt(bt.s)} → ${fmt(bt.e)} przez ${esc(bt.via)} (${bt.e-bt.s} min).`:''}</p>`:''}
+  <p class="note"><a href="${esc(jd(b.legs[0].from,b.legs[b.legs.length-1].to,b.s))}" target="_blank" rel="noopener">Sprawdź na żywo w Jakdojade ↗</a></p>`}
+ /* listy */
+ const lo=Math.min(...P.show.map(c=>c.s)),hi=Math.max(...P.show.map(c=>c.e));
+ $('#oh').innerHTML=`Optymalne połączenia <small>${P.show.length} z ${P.show.length+P.rest.length} w oknie ${S.day==='w'?'3':'5'} h</small>`;
+void P.show.length?`<span>${fmt(lo)}</span><span>${fmt(Math.round((lo+hi)/2))}</span><span>${fmt(hi)}</span>`:'';
+ $('#opt').innerHTML=P.show.length?rowList(P.show,P,lo,hi,'o'):'<li class="empty">Brak połączeń w tym oknie.</li>';
+ $('#restS').textContent=`Pozostałe połączenia (${P.rest.length}) – wolniejsze lub z dłuższym czekaniem`;
+ const rl=P.rest.length?Math.min(...P.rest.map(c=>c.s)):0,rh=P.rest.length?Math.max(...P.rest.map(c=>c.e)):1;
+ $('#rest').innerHTML=P.rest.length?rowList(P.rest,P,rl,rh,'r'):'<li class="empty">Brak.</li>';
+ renderKS(P);lastP=P;renderMap(P);requestAnimationFrame(declutterAll);liveQueue(P.show.concat(P.rest.slice(0,6)));
+}
+function renderKS(P){const d=S.dir,st=d==='do'?STA:STA.slice().reverse(),n=nowM();
+ const bk=P.best?P.best.legs.filter(l=>l.t==='k'):[];
+ const list=TR[d].filter(t=>t[2]==='a'||S.day==='w').map(t=>[t[0],t[1].split(' ').map(toM)]).sort((x,y)=>x[1][0]-y[1][0]);
+ $('#ksH').innerHTML=`Pociągi Kolei Śląskich <small>${d==='do'?'Bytom → Chorzów Batory':'Chorzów Batory → Bytom'} · ${list.length} kursów · ${DAYN[S.day]}</small>`;
+ $('#kst').innerHTML=`<table><thead><tr><th>Linia</th>${st.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${list.map(([ln,v])=>{
+  const on=bk.some(l=>l.line===ln&&v.includes(l.dep)&&v.includes(l.arr)),gone=S.day===autoDay()[0]&&v[0]<n;
+  return`<tr class="${on?'on':gone?'gone':''}"><td><span class="ksi"><i>${esc(ln)}</i>${on?'w polecanym':''}</span></td>${v.map(m=>`<td>${fmt(m)}</td>`).join('')}</tr>`}).join('')}</tbody></table>`;
+ $('#ksN').innerHTML=`S82 i S9 jeżdżą codziennie, S8 – tylko pn–pt (w planerze kursy w szczycie). Siemianowice nie mają stacji, więc planer łączy pociąg z autobusem ZTM: Chorzów Batory ⇄ 74 lub 663 (przystanek Dworzec PKP), Chorzów Miasto ⇄ 74 (przystanek Chorzów Rynek, ~6 min pieszo), Chorzów Stary ⇄ 22 (przystanek Dworzec PKP, do Placu Skargi). Przesiadka liczona z min. 3 minutami zapasu, czekanie maks. 40 min. Do Katowic z przesiadką na S1 w Chorzowie Batorym. <a href="https://www.kolejeslaskie.pl/rozklad_jazdy/liniowy-rozklad-jazdy/" target="_blank" rel="noopener">Rozkład KŚ ↗</a> · <a href="https://rj.transportgzm.pl/v2/" target="_blank" rel="noopener">rozkłady ZTM ↗</a>`}
+const b0=P=>P.best?[P.best]:[];
+/* ---- mapa ---- */
+/* Przystanki pośrednie linii 91 i linii, które na nich stają (rj.transportgzm.pl, dzień roboczy 10.12.2026).
+   Czasy jazdy 91: zmierzone na Rozbark Obwodnica, Brzeziny Śl. Stare Osiedle, Michałkowice Pl. 11 Listopada / Urząd Miasta,
+   Siemianowice Nowy Świat i Rozbark Siemianowicka; na pozostałych przystankach wyliczone z sąsiednich (~). */
+const MID_O=[['Rozbark Siemianowicka',4,1],['Rozbark Obwodnica',6],['Rozbark Zakłady Orzeł Biały',7,1],['Rozbark Park Przemysłowy',8,1],['Brzeziny Śl. Stare Osiedle',10],['Brzeziny Śl. Harcerska',11,1],
+ ['Michałkowice Bytomska Ogródki',13,1],['Michałkowice Bytomska',14,1],['Michałkowice Kościelna',17,1],['Michałkowice Pl. 11 Listopada',20],['Michałkowice Urząd Miasta',21],['Siemianowice Michałkowicka',23,1],['Siemianowice Nowy Świat',24,1]];
+const MID_Z=[['Siemianowice Nowy Świat',3],['Siemianowice Michałkowicka',5,1],['Michałkowice Urząd Miasta',7,1],['Michałkowice Pl. 11 Listopada',8,1],['Michałkowice Kościelna',10,1],['Michałkowice Bytomska',12,1],
+ ['Michałkowice Bytomska Ogródki',13,1],['Brzeziny Śl. Harcerska',15,1],['Brzeziny Śl. Stare Osiedle',17],['Rozbark Park Przemysłowy',18,1],['Rozbark Zakłady Orzeł Biały',19,1],['Rozbark Obwodnica',20,1],['Rozbark Siemianowicka',21],
+ ['Bytom Pogoda',23,1],['Bytom Plac Sobieskiego',25,1],['Bytom Strzelców Bytomskich',27,1]];
+const RSI='Rozbark Siemianowicka',ROB='Rozbark Obwodnica',BSO='Brzeziny Śl. Stare Osiedle';
+/* rozkłady wszystkich linii na przystankach pośrednich – do dymków na mapie */
+const SDEP={
+ [RSI]:[['42','Bytom Dworzec','04:50 05:38 06:50 07:28 08:28 09:28 10:28 11:28 12:28 13:28 14:38 15:38 16:38 17:28 18:28 19:28 20:24 21:40 22:34'],
+  ['85','Bytom Dworzec','04:58 05:55 07:26 08:28 09:57 13:13 14:28 16:02 17:03 18:17 19:21 20:53 21:54'],
+  ['91','Bytom Dworzec','05:37 06:13 06:38 07:23 08:13 08:53 09:28 10:08 11:33 12:13 12:53 13:28 14:13 14:53 15:33 16:18 16:53 17:31 18:18 19:08 20:05 21:30 22:28'],
+  ['148','Bytom Dworzec','06:12 07:33 08:56 09:56 11:56 13:17 14:32 15:57 16:57'],
+  ['185','Bytom Dworzec','04:36 05:11 05:51 06:31 07:11 07:55 08:35 09:25 10:25 11:25 12:25 13:05 13:45 14:25 15:05 15:45 16:25 17:01 17:45 18:25 19:23 20:21 21:31 22:41 23:21'],
+  ['740','Bytom Szkoła Medyczna','05:36 06:38 07:31 08:22 09:09 10:11 11:09 12:09 13:11 14:09 15:09 16:11 17:09 18:09 19:11'],
+  ['M17','Bytom Dworzec','06:01 06:31 07:01 07:31 08:01 09:01 10:01 11:01 12:01 13:01 14:01 15:01 15:31 16:01 16:31 17:01 18:01 19:01 19:59 20:59 21:59 22:59']],
+ [ROB]:[['42','Będzin Kościuszki','05:03 05:56 07:31 08:01 08:46 09:46 10:46 11:46 12:46 13:46 14:54 15:54 16:54 17:46 18:46 19:45 20:45 21:55 22:49'],
+  ['85','Pyrzowice Port Lotniczy','05:31 06:34 07:49 09:21 10:49 13:55 14:46 16:19 17:19 18:46 19:45 21:18 22:24'],
+  ['91','Sosnowiec Urząd Miasta','05:16 06:06 06:36 07:01 07:51 08:41 09:21 09:56 10:41 12:01 12:41 13:21 13:56 14:41 15:21 16:01 16:46 17:21 17:56 18:46 19:30 20:25 22:08 22:50'],
+  ['148','Dołki Kaplica','05:26 06:42 08:26 09:26 11:26 12:32 13:37 15:12 16:26'],
+  ['185','Osiedle Wieczorka Dworzec','04:52 05:33 06:13 06:53 07:33 08:13 08:53 09:43 10:43 11:43 12:43 13:23 14:03 14:43 15:23 16:03 16:43 17:23 18:03 18:43 19:42 20:42 22:12 23:02 23:42']],
+ [BSO]:[['42','Bytom Dworzec','04:46 05:34 06:46 07:24 08:24 09:24 10:24 11:24 12:24 13:24 14:34 15:34 16:34 17:24 18:24 19:24 20:20 21:36 22:30'],
+  ['85','Bytom Dworzec','04:54 05:51 07:22 08:24 09:53 13:09 14:24 15:58 16:59 18:13 19:17 20:49 21:50'],
+  ['91','Bytom Dworzec','05:33 06:09 06:34 07:19 08:09 08:49 09:24 10:04 11:29 12:09 12:49 13:24 14:09 14:49 15:29 16:14 16:49 17:27 18:14 19:04 20:01 21:26 22:24'],
+  ['148','Bytom Dworzec','06:08 07:29 08:52 09:52 11:52 13:13 14:28 15:53 16:53'],
+  ['185','Bytom Dworzec','04:32 05:07 05:47 06:27 07:07 07:51 08:31 09:21 10:21 11:21 12:21 13:01 13:41 14:21 15:01 15:41 16:21 16:57 17:41 18:21 19:19 20:17 21:27 22:37 23:17'],
+  ['M17','Bytom Dworzec','05:58 06:28 06:58 07:28 07:58 08:58 09:58 10:58 11:58 12:58 13:58 14:58 15:28 15:58 16:28 16:58 17:58 18:58 19:56 20:56 21:56 22:56'],
+  ['42','Będzin Kościuszki','05:07 06:00 07:35 08:05 08:50 09:50 10:50 11:50 12:50 13:50 14:58 15:58 16:58 17:50 18:50 19:49 20:49 21:59 22:53'],
+  ['85','Pyrzowice Port Lotniczy','05:35 06:38 07:53 09:25 10:53 13:59 14:50 16:23 17:23 18:50 19:49 21:22 22:28'],
+  ['91','Sosnowiec Urząd Miasta','05:20 06:10 06:40 07:05 07:55 08:45 09:25 10:00 10:45 12:05 12:45 13:25 14:00 14:45 15:25 16:05 16:50 17:25 18:00 18:50 19:34 20:29 22:12 22:54'],
+  ['148','Dołki Kaplica','05:30 06:46 08:30 09:30 11:30 12:36 13:41 15:16 16:30'],
+  ['185','Osiedle Wieczorka Dworzec','04:56 05:37 06:17 06:57 07:37 08:17 08:57 09:47 10:47 11:47 12:47 13:27 14:07 14:47 15:27 16:07 16:47 17:27 18:07 18:47 19:46 20:46 22:16 23:06 23:46'],
+  ['M17','Sosnowiec Urząd Miasta','05:53 06:23 06:53 07:23 07:53 08:23 09:23 10:23 11:23 12:23 13:23 14:23 14:53 15:23 15:53 16:23 17:23 18:23 19:22 20:22 21:22 22:22']],
+ 'Michałkowice Pl. 11 Listopada':[['5','Katowice Plac Wolności','05:30 06:00 06:30 07:00 07:30 08:00 08:30 09:00 09:30 10:00 10:30 11:00 11:30 12:00 12:30 13:00 13:30 14:00 14:30 15:00 15:30 16:00 16:30 17:00 17:30 18:00 18:35 19:05 19:33 20:12 20:59 21:29 22:12 23:04'],
+  ['72','Giszowiec Kopalnia Staszic','04:42 05:02 05:42 06:02 06:39 07:09 07:39 08:09 08:39 09:14 09:54 10:34 11:14 11:54 12:34 13:09 13:39 14:09 14:39 15:09 15:39 16:09 16:39 17:14 18:12 19:12 20:12 21:12 22:12 23:12'],
+  ['74','Zawodzie Centrum Przesiadkowe','04:51 05:21 05:54 06:24 06:54 07:24 07:54 08:24 08:54 09:34 10:14 10:54 11:34 12:14 12:54 13:24 13:54 14:24 14:54 15:24 15:54 16:24 16:54 17:34 18:14 18:54 19:43 20:43 21:43 21:51 23:28'],
+  ['91','Sosnowiec Urząd Miasta','04:49 05:30 06:20 06:50 07:15 08:05 08:55 09:35 10:10 10:55 11:29 12:15 12:55 13:35 14:10 14:55 15:35 16:15 17:00 17:35 18:10 19:00 19:44 20:39 22:22 23:04'],
+  ['133','Katowice Plac Wolności','05:39 06:19 06:59 07:39 08:19 09:09 10:09 11:09 12:09 13:09 13:59 14:39 15:19 15:59 16:39 17:19 18:09 19:09 20:09'],
+  ['663','Pszczelnik Park','05:24 05:54 06:24 06:54 07:24 07:54 08:24 08:54 09:44 10:44 11:44 12:44 13:24 13:54 14:24 14:54 15:24 15:54 16:24 16:54 17:24 18:09 19:09 20:08 21:08 22:08 23:07']],
+ 'Michałkowice Urząd Miasta':[['5','Katowice Plac Wolności','05:06 05:31 06:01 06:31 07:01 07:31 08:01 08:31 09:01 09:31 10:01 10:31 11:01 11:31 12:01 12:31 13:01 13:31 14:01 14:31 15:01 15:31 16:01 16:31 17:01 17:31 18:01 18:36 19:06 19:34 20:13 21:00 21:30 22:13 23:05'],
+  ['72','Giszowiec Kopalnia Staszic','04:43 05:03 05:43 06:03 06:40 07:10 07:40 08:10 08:40 09:15 09:55 10:35 11:15 11:55 12:35 13:10 13:40 14:10 14:40 15:10 15:40 16:10 16:40 17:15 18:13 19:13 20:13 21:13 22:13 23:13'],
+  ['74','Zawodzie Centrum Przesiadkowe','04:52 05:22 05:55 06:25 06:55 07:25 07:55 08:25 08:55 09:35 10:15 10:55 11:35 12:15 12:55 13:25 13:55 14:25 14:55 15:25 15:55 16:25 16:55 17:35 18:15 18:55 19:44 20:44 21:44 22:52 23:29'],
+  ['91','Sosnowiec Urząd Miasta','04:50 05:31 06:21 06:51 07:16 08:06 08:56 09:36 10:11 10:56 11:30 12:16 12:56 13:36 14:11 14:56 15:36 16:16 17:01 17:36 18:11 19:01 19:45 20:40 22:23 23:05'],
+  ['133','Katowice Plac Wolności','05:40 06:20 07:00 07:40 08:20 09:10 10:10 11:10 12:10 13:10 14:00 14:40 15:20 16:00 16:40 17:20 18:10 19:10 20:10'],
+  ['663','Pszczelnik Park','05:25 05:55 06:25 06:55 07:25 07:55 08:25 08:55 09:45 10:45 11:45 12:45 13:25 13:55 14:25 14:55 15:25 15:55 16:25 16:55 17:25 18:10 19:10 20:09 21:09 22:09 23:08']],
+ 'Siemianowice Nowy Świat':[['5','Tarnowskie Góry Dworzec','05:52 06:22 06:51 07:21 07:51 08:21 08:51 09:21 09:51 10:21 10:51 11:21 11:51 12:21 12:51 13:21 13:51 14:21 14:51 15:21 15:51 16:21 16:51 17:21 17:51 18:22 18:54 19:24 19:54 20:40 21:14 21:47 22:25 22:59 23:44'],
+  ['72','Michałkowice Bytomska','04:18 04:48 05:19 05:49 06:24 06:54 07:24 07:54 08:24 08:54 09:32 10:12 10:52 11:32 12:12 12:52 13:22 13:54 14:24 14:54 15:24 15:54 16:24 16:54 17:54 18:54 19:54 20:54 21:54 22:54'],
+  ['74','Chorzów Batory Park Logistyczny','04:34 04:59 05:31 06:01 06:31 07:01 07:31 08:01 08:31 09:11 09:51 10:31 11:11 11:51 12:31 13:01 13:31 14:01 14:31 15:01 15:31 16:01 16:31 17:11 18:01 19:01 20:16 21:16 22:16 22:46'],
+  ['91','Bytom Dworzec','05:19 05:55 06:20 07:05 07:55 08:35 09:10 09:50 10:30 11:15 11:55 12:35 13:10 13:55 14:35 15:15 16:00 16:35 17:13 18:00 18:50 19:48 21:13 22:11'],
+  ['133','Wojkowice Park','04:08 04:48 05:31 06:11 06:51 07:31 08:21 09:21 10:21 11:21 12:21 13:11 13:51 14:31 15:11 15:51 16:31 17:21 18:21 19:21'],
+  ['663','Chorzów Batory Pętla','04:27 04:57 05:27 05:57 06:27 06:57 07:27 07:57 08:27 09:25 10:25 11:25 12:25 12:57 13:27 13:57 14:27 14:57 15:17 15:47 16:17 16:47 17:17 18:30 19:18 20:18 21:18 22:18']]};
+const CHS=['Chorzów Liceum Katolickie','Chorzów Stary Szyb Prezydent','Chorzów Stary Bożogrobców','Chorzów Stary Kościół','Chorzów Stary Plac Jana','Chorzów Stary Zakłady Azotowe','Maciejkowice Dwór','Maciejkowice Michałkowicka','Michałkowice Budryka','Michałkowice Domina'];
+const CHB=['Chorzów Dąbrowskiego','Chorzów Cmentarz','Chorzów Hajducka','Chorzów ZUS','Chorzów Pałac Ślubów'];
+const MK22=['Siemianowice Kopalniana','Siemianowice Korfantego','Bytków Kapicy','Bytków Osiedle Młodych','Bytków Watoły','Michałkowice Park Górnik','Michałkowice Kościół','Michałkowice Maciejkowicka','Maciejkowice Michałkowicka','Maciejkowice Dwór','Maciejkowice Spółdzielnia','Maciejkowice Szyb Zygmunt','Chorzów Stary Wiejska'];
+const P663=['Siemianowice Michałkowicka','Michałkowice Urząd Miasta','Michałkowice Pl. 11 Listopada','Michałkowice Kościół','Michałkowice Park Górnik','Bytków Watoły','Bytków Kościół','Węzłowiec Jagiełły','Węzłowiec Centrum Handlowe','Bytków Osiedle Chemik','Chorzów Stary Węzłowiec','Chorzów Stary Dom Pomocy','Chorzów Stary Bożogrobców','Chorzów Stary Plac Piastowski','Chorzów Stary Szyb Prezydent','Chorzów Stadion Śląski','Klimzowiec Wojska Polskiego','Klimzowiec Racławicka','Chorzów Racławicka OPS'];
+const BRZ='Brzeziny Śl. Skrzyżowanie',BYT=['Bytom Pogoda','Bytom Plac Sobieskiego','Bytom Strzelców Bytomskich'];
+const ST={[BY]:[12,14,'r'],'Brzeziny Śląskie':[44,8,'r'],'Dąbrówka Wielka':[58,21,'r'],'Bańgów Zachodnia':[86,18,'l'],[SL]:[63,38,'l'],[RY]:[80,46,'b'],[SK]:[62,62,'b'],
+ 'Chorzów Stary':[26,35,'r'],'Chorzów Miasto':[31,54,'r'],'Chorzów Uniwersytet':[21,70,'r'],'Chorzów Batory':[10,85,'r'],'Katowice':[60,88,'r']};
+const MID_MAP=['Bytom Strzelców Bytomskich','Bytom Plac Sobieskiego','Bytom Pogoda',...MID_O.map(x=>x[0])];
+MID_MAP.forEach((n,i)=>{const f=(i+1)/(MID_MAP.length+1);ST[n]=[+(12+(63-12)*f).toFixed(2),+(14+(38-14)*f).toFixed(2),'b',1]});
+const CAN={'Bytom':BY,'Ch. Batory Dworzec PKP':'Chorzów Batory','Ch. Stary Dworzec PKP':'Chorzów Stary','Chorzów Rynek':'Chorzów Miasto','Katowice Pl. Wolności':'Katowice','Katowice Sądowa':'Katowice'};
+const cn=x=>CAN[x]||x;
+const RAIL=[BY,'Chorzów Stary','Chorzów Miasto','Chorzów Uniwersytet','Chorzów Batory','Katowice'];
+const LN=[{n:'91',c:'#d93a26',p:[BY,...MID_MAP,SL,RY]},{n:'KŚ',c:'#0b6b3a',p:RAIL.slice(0,5),lab:'KŚ S8/S9/S82'},{n:'S1',c:'#0b6b3a',p:['Chorzów Batory','Katowice'],dash:1,lab:'S1 do Katowic'},
+ {n:'74',c:'#0a9fb0',p:['Chorzów Batory',...CHB,'Chorzów Miasto','Chorzów Liceum Katolickie','Chorzów Stary Szyb Prezydent','Chorzów Stary Plac Piastowski',...CHS.slice(2),'Michałkowice Pl. 11 Listopada','Michałkowice Urząd Miasta','Siemianowice Michałkowicka','Siemianowice Nowy Świat',SL,RY],o:1.2},
+ {n:'22',c:'#8a5a33',p:['Chorzów Stary',...MK22.slice().reverse(),'Siemianowice Hutnicza',SK]},
+ {n:'663',c:'#0a9fb0',p:['Chorzów Batory',...P663.slice().reverse(),'Siemianowice Nowy Świat',SL,RY],dash:1,o:-1.2},
+ {n:'M17',c:'#7c3aed',p:[BY,'Bytom Plac Sobieskiego',RSI,BSO,BRZ,'Dąbrówka Wielka','Bańgów Zachodnia'],o:-1},
+ {n:'185/85',c:'#6b7080',p:[BY,'Bytom Strzelców Bytomskich','Bytom Plac Sobieskiego','Bytom Pogoda',RSI,ROB,'Rozbark Zakłady Orzeł Biały','Rozbark Park Przemysłowy',BSO,'Brzeziny Śl. EkoPark',BRZ,'Brzeziny Śląskie'],o:1},
+ {n:'M28',c:'#e08a00',p:['Brzeziny Śląskie','Dąbrówka Wielka',SL,SK,'Wełnowiec Gnieźnieńska','Koszutka GIG','Koszutka Słoneczna','Koszutka Morcinka','Katowice Chorzowska','Katowice Sokolska','Katowice'],o:-.8},
+ {n:'M25',c:'#1f5fd6',p:['Bańgów Zachodnia','Bańgów Przychodnia','Bańgów Krupanka','Bańgów Zwycięstwa','Siemianowice Strzelnica','Siemianowice Urząd Skarbowy',SL,SK,'Katowice'],o:.8,lab:'M25 / 43 / 27'}];
+LN.forEach(l=>{let last=-1;l.p.forEach((n,i)=>{if(!ST[n])return;if(last>=0&&i-last>1){const A=ST[l.p[last]],B=ST[n],k=i-last;
+ for(let j=last+1;j<i;j++){if(ST[l.p[j]])continue;const f=(j-last)/k;ST[l.p[j]]=[+(A[0]+(B[0]-A[0])*f).toFixed(2),+(A[1]+(B[1]-A[1])*f).toFixed(2),'b',1]}}last=i})});
+const grpOf=l=>/^S|KŚ/.test(l)?'RAIL':({'185':'185/85','85':'185/85','42':'185/85','148':'185/85','43':'M25','27':'M25'}[l]||l);
+function nodePath(line,a,b){a=cn(a);b=cn(b);if(a===b)return[a];const g=grpOf(line),p=g==='RAIL'?RAIL:((LN.find(x=>x.n===g)||{}).p||[]);
+ const i=p.indexOf(a),j=p.indexOf(b);if(i<0||j<0)return[a,b];return i<j?p.slice(i,j+1):p.slice(j,i+1).reverse()}
+const SNm=()=>S.stop===BY?'Siemianowice':S.stop;
+const ckey=c=>c.s+'|'+c.e+'|'+c.legs.map(l=>l.line).join('+');
+let selStop=null;
+function stopDeps(dir=S.dir){const all=build(S.stop,dir,S.day),seen=new Set(),out=[];
+ all.forEach(c=>c.legs.forEach(l=>{if(l.t==='w')return;const st=cn(l.from),k=st+l.line+l.dep;if(seen.has(k))return;seen.add(k);out.push({stop:st,from:l.from,line:l.line,to:l.to,t:l.dep,arr:l.arr})}));
+ const st=dir==='do'?STA:STA.slice().reverse();
+ TR[dir].filter(t=>t[2]==='a'||S.day==='w').forEach(([ln,ts])=>{const v=ts.split(' ').map(toM);v.slice(0,4).forEach((m,i)=>{const s0=cn(st[i]),k=s0+ln+m;if(seen.has(k))return;seen.add(k);out.push({stop:s0,from:st[i],line:ln,to:st[4],t:m,arr:v[4]})})});
+ return out}
+function renderMap(P){const M=$('#map');
+ if(!M.dataset.ok){M.innerHTML='<svg class="base" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><svg class="rt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="pts"></div>';M.dataset.ok=1;
+  M.addEventListener('click',e=>{const b=e.target.closest('[data-stop]');if(!b)return;e.stopPropagation();selStop=b.dataset.stop;renderMap(lastP);declutterAll();showPop(M,selStop)});
+  $('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;S.mapKey=b.dataset.rt;renderMap(lastP);declutterAll()})}
+ const pool=P.show.concat(P.rest);let R=pool.find(c=>ckey(c)===S.mapKey)||P.best;
+ const off=(a,b,o)=>{if(!o)return[a,b];const dx=b[0]-a[0],dy=b[1]-a[1],L2=Math.hypot(dx,dy)||1;return[[a[0]-dy/L2*o,a[1]+dx/L2*o],[b[0]-dy/L2*o,b[1]+dx/L2*o]]};
+ M.querySelector('.base').innerHTML=LN.map(l=>{let d='';for(let i=0;i<l.p.length-1;i++){const[a,b]=off(ST[l.p[i]],ST[l.p[i+1]],l.o||0);d+=`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`}
+  return`<path d="${d}" stroke="${l.c}" stroke-width="4" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="${R?.22:1}"${l.dash?' stroke-dasharray="6 6"':''}/>`}).join('');
+ const stamps={},put=(n,t,c)=>(stamps[n]=stamps[n]||[]).push([t,c]),on=new Set();let rs='',stg='';
+ if(R){let prev=null,walk=0;R.legs.forEach(l=>{const np=nodePath(l.line,l.from,l.to);np.forEach(n=>on.add(n));
+   if(l.t==='w'){walk+=l.arr-l.dep;if(np.length>1){const pts=np.map(n=>ST[n].slice(0,2).join(' ')).join(' L');rs+=`<path d="M${pts}" stroke="#56607a" stroke-width="4" stroke-dasharray="3 5" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`}
+    stg+=`<li><span class="ln w">pieszo</span><div><b><span class="tt">~${fmt(l.dep)}</span> ${esc(l.from)} → <span class="tt">~${fmt(l.arr)}</span> ${esc(l.to)}</b><small>ok. ${l.arr-l.dep} min</small></div><span></span></li>`;return}
+   const c=col(l.line),pts=np.map(n=>ST[n].slice(0,2).join(' ')).join(' L');
+   rs+=`<path d="M${pts}" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="M${pts}" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+   stampLeg(stamps,put,prev,l,walk);if(prev){const w=l.dep-prev.arr-walk;stg+=`<li class="x"><span>⇄</span><div><b>Przesiadka: ${esc(prev.to===l.from?prev.to:prev.to+' → '+l.from)} · ${w} min</b><small>${esc(HINT[prev.to]||HINT[l.from]||'')}</small></div></li>`}
+   stg+=`<li><span class="ln" style="background:${c}">${esc(l.line)}</span><div><b><span class="tt">${fmt(l.dep)}</span>${liveTag(l)} ${esc(l.from)} → <span class="tt">${l.est?'~':''}${fmt(l.arr)}</span>${realArr(l)} ${esc(l.to)}</b><small>${l.arr-l.dep} min${np.length>2?' · przez '+esc(np.slice(1,-1).join(', ')):''}</small></div><a href="${esc(jd(l.from,l.to,l.dep))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>`;
+   prev=l;walk=0});
+  {const z=R.legs[R.legs.length-1];if(z.t==='w'&&ST[cn(z.to)])put(cn(z.to),'~'+fmt(z.arr),'a')}
+  stg=`<h3>${fmt(R.s)} → ${fmt(R.e)}</h3><p class="note" style="margin:0 0 6px">${R.e-R.s} min · ${R.x?'przez '+esc(R.via):'linia 91 bez przesiadki'}</p><ul class="legs">${stg}</ul>`}
+ M.querySelector('.rt').innerHTML=rs;
+ if(!selStop||!ST[selStop])selStop=S.dir==='do'||S.stop===BY?(S.dir==='do'?BY:SL):S.stop;
+ M.querySelector('.pts').innerHTML=Object.entries(ST).map(([n,[x,y,sd,mid]])=>`<button class="pt s${sd}${mid?' mid':''}${mid&&(stamps[n]||[]).length?' lab':''}${on.has(n)?' on':''}${R&&!on.has(n)?' dim':''}" data-stop="${esc(n)}" style="left:${x}%;top:${y}%" aria-pressed="${n===selStop}" aria-label="${esc(n)}" title="${esc(n)}"><i></i><span>${esc(n.replace('Siemianowice ','Siem. '))}${(stamps[n]||[]).map(([t,c])=>`<em class="${c}">${esc(t)}</em>`).join('')}</span></button>`).join('');
+ $('#rsel').innerHTML=P.show.map(c=>`<button data-rt="${esc(ckey(c))}" aria-pressed="${R&&ckey(c)===ckey(R)}"><b>${fmt(c.s)}→${fmt(c.e)}</b> ${esc(c.x?c.legs.filter(l=>l.t!=='w').map(l=>l.line).join(' ⇄'+(xfers(c)[0]||{w:''}).w+'′ '):'91')}</button>`).join('')||'<span class="note">Brak połączeń w tym oknie.</span>';
+ $('#legend').innerHTML=LN.map(l=>`<span><i style="background:${l.c}"></i>${esc(l.lab||l.n)}</span>`).join('');
+ $('#mapSub').textContent=S.dir==='do'?'Bytom → '+SNm():SNm()+' → Bytom';
+ $('#stages').innerHTML=stg||'<p class="empty">Wybierz połączenie nad mapą.</p>';
+ const today=isToday(),n=nowM(),base=S.t;
+ const depList=dir=>stopDeps(dir).filter(o=>o.stop===selStop&&o.t>=base).sort((a,b)=>a.t-b.t).slice(0,6);
+ const li=o=>{const m=o.t-n;return`<li><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><div><b><span class="tt">${fmt(o.t)}</span>${today&&m>=0?` <small>${m<60?'za '+m+' min':'za '+dur(m)}</small>`:''}</b><span>→ ${esc(o.to)} · ${fmt(o.arr)}</span></div><a href="${esc(jd(o.from,o.to,o.t))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>`};
+ const sec=(dir,lab)=>{const d=depList(dir);return d.length?`<h4 class="dh">${lab}</h4><ul class="deps">${d.map(li).join('')}</ul>`:''};
+ const order=S.dir==='do'?[['do','W stronę Siemianowic'],['z','W stronę Bytomia']]:[['z','W stronę Bytomia'],['do','W stronę Siemianowic']];
+ $('#stopP').innerHTML=`<h3>${esc(selStop)}</h3><p class="note" style="margin:0 0 4px">Odjazdy od ${fmt(base)} · ${DAYN[S.day]} · dotknij innego przystanku na mapie</p>`+(order.map(([d,l])=>sec(d,l)).join('')||'<p class="empty">Brak kolejnych odjazdów z tego przystanku.</p>');}
+let lastP=null;
+/* zdarzenia */
+
+
+/* ---- dowolna trasa (przekierowanie do wyszukiwarek) ---- */
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l').replace(/\s+/g,' ').trim();
+const isBy=x=>/^bytom( dworzec| pkp)?$/.test(norm(x));
+const isSiem=x=>/^siemianowice( slaskie)?( (rynek|slaska|centrum))?$/.test(norm(x));
+function jdAny(a,b){const x=new Date(),q=new URLSearchParams({fn:a,tn:b});const d=S.day===autoDay()[0]?x:x;
+ q.set('d',pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2));q.set('h',fmt(S.t));q.set('aro',S.mode==='arr'?'1':'0');q.set('t','1');
+ const sl=t=>encodeURIComponent(t.trim().replace(/\s+/g,'-'));return'https://jakdojade.pl/katowice/trasa/z--'+sl(a)+'--do--'+sl(b)+'?'+q}
+const gmAny=(a,b)=>'https://www.google.com/maps/dir/?api=1&travelmode=transit&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b);
+/* ---- silnik połączeń między miastami (RAPTOR, do 2 przesiadek) ---- */
+const BZA='Bytom Zamłynie',SZK='Szombierki Kościół',BPS='Bytom Plac Sikorskiego',KMI='Katowice Mickiewicza',KTW='Katowice',KD='Katowice Dworzec',KS2='Katowice Sądowa',KPW='Katowice Pl. Wolności',TGr='Tarnowskie Góry',TGD='Tarnowskie Góry Dworzec',NAK='Nakło Śląskie',GLI='Gliwice',CB='Chorzów Batory',CBP='Ch. Batory Dworzec PKP',CM='Chorzów Miasto',CR='Chorzów Rynek',CS='Chorzów Stary',CSP='Ch. Stary Dworzec PKP',CU='Chorzów Uniwersytet',BYK='Bytom';
+const GEO={[BZA]:[50.3455,18.9060],[SZK]:[50.3472,18.8790],[BPS]:[50.3478,18.9178],[KMI]:[50.2601,19.0233],[BY]:[50.3466,18.9137],[BYK]:[50.3462,18.9128],[TGr]:[50.4448,18.8616],[TGD]:[50.4443,18.8627],[NAK]:[50.4302,18.9122],[GLI]:[50.3018,18.6766],
+ [KTW]:[50.2577,19.0170],[KD]:[50.2589,19.0160],[KS2]:[50.2584,19.0136],[KPW]:[50.2598,19.0112],[CB]:[50.2743,18.9231],[CBP]:[50.2747,18.9238],[CM]:[50.2991,18.9536],[CR]:[50.2969,18.9543],
+ [CS]:[50.3139,18.9702],[CSP]:[50.3143,18.9708],[CU]:[50.2934,18.9447],[RY]:[50.3047,19.0290],[SL]:[50.3060,19.0262],[SK]:[50.3018,19.0226],[BG]:[50.3233,19.0590],[DW]:[50.3330,19.0190],[BZS]:[50.3552,18.9877]};
+const WALKS=[[BZA,BY,5],[BZA,BYK,5],[BPS,BY,9],[BPS,BYK,9],[KMI,KTW,7],[KMI,KD,6],[BYK,BY,3],[TGr,TGD,2],[CB,CBP,2],[CM,CR,6],[CS,CSP,2],[KTW,KD,3],[KTW,KS2,4],[KTW,KPW,8],[KD,KS2,3],[KD,KPW,6],[RY,SL,4],[SK,SL,7],[SK,RY,8]];
+const NB={};WALKS.forEach(([a,b,w])=>{(NB[a]=NB[a]||[]).push([b,w]);(NB[b]=NB[b]||[]).push([a,w])});
+const CITY={'Bytom':[BY,BYK,BZA,BPS],'Tarnowskie Góry':[TGr,TGD],'Nakło Śląskie (gm. Świerklaniec)':[NAK],'Nakło Śląskie':[NAK],'Katowice':[KTW,KD,KS2,KPW,KMI],
+ 'Siemianowice Śląskie':[RY,SL,SK],'Chorzów':[CB,CBP,CM,CR,CS,CSP,CU],'Gliwice':[GLI]};
+const ALIAS={'bytom zamlynie':[BZA],'zamlynie':[BZA],'szombierki kosciol':[SZK],'bytom plac sikorskiego':[BPS],'katowice mickiewicza':[KMI],'bytom dworzec':[BY],'bytom':[BY,BYK],'bytom (stacja ks)':[BYK],'tarnowskie gory':[TGr,TGD],'tarnowskie gory dworzec':[TGD,TGr],'naklo slaskie':[NAK],'naklo slaskie palac':[NAK],
+ 'katowice':[KTW,KD,KS2,KPW,KMI],'katowice dworzec':[KD,KTW],'katowice sadowa':[KS2],'katowice plac wolnosci':[KPW],'gliwice':[GLI],'gliwice dworzec':[GLI],'gliwice centrum przesiadkowe':[GLI],
+ 'chorzow':[CB,CBP,CM,CR,CS,CSP,CU],'chorzow batory':[CB,CBP],'chorzow batory dworzec pkp':[CBP,CB],'chorzow miasto':[CM,CR],'chorzow miasto pkp':[CM,CR],'chorzow rynek':[CR,CM],'chorzow stary':[CS,CSP],'chorzow stary dworzec pkp':[CSP,CS],'chorzow uniwersytet':[CU],'chorzow uniwersytet pkp':[CU],
+ 'siemianowice':[RY,SL,SK],'siemianowice slaskie':[RY,SL,SK],'siemianowice rynek':[RY],'siemianowice slaska':[SL],'siemianowice plac skargi':[SK],'bangow zachodnia':[BG],'dabrowka wielka':[DW],'brzeziny slaskie':[BZS]};
+function resolvePlace(q){const n=norm(q.replace(/\(stacja KŚ\)/,'').trim());if(ALIAS[n])return{nodes:ALIAS[n],exact:true};
+ const hit=STOPLIST.find(([x])=>norm(x)===n);if(hit&&CITY[hit[1]])return{nodes:CITY[hit[1]],exact:false,city:hit[1]};
+ for(const c in CITY)if(n.startsWith(norm(c.replace(/ \(.*\)/,''))))return{nodes:CITY[c],exact:false,city:c.replace(/ \(.*\)/,'')};return null}
+
+
+/* Przystanki pośrednie pozostałych linii (kolejność z rozkładów linii na rj.transportgzm.pl);
+   czasy rozłożone równo między przystankami głównymi (~), z wyjątkiem zmierzonych punktów podanych jako ułamek odcinka */
+const MIDR=[
+ {l:['M17'],a:BY,b:BSO,n:[RSI]},{l:['M17'],a:BSO,b:DW,n:[BRZ]},{l:['M17'],a:DW,b:BSO,n:[BRZ]},{l:['M17'],a:RSI,b:BY,n:['Bytom Plac Sobieskiego']},
+ {l:['185','85'],a:BY,b:ROB,n:[RSI]},{l:['185','85'],a:ROB,b:BSO,n:['Rozbark Zakłady Orzeł Biały','Rozbark Park Przemysłowy']},
+ {l:['185','85'],a:BSO,b:BZS,n:['Brzeziny Śl. EkoPark',BRZ]},{l:['185','85'],a:BZS,b:BSO,n:[BRZ,'Brzeziny Śl. EkoPark']},
+ {l:['185','85'],a:BSO,b:RSI,n:['Rozbark Park Przemysłowy','Rozbark Zakłady Orzeł Biały','Rozbark Obwodnica']},
+ {l:['185','85','42','148'],a:RSI,b:BY,n:BYT},
+ {l:['M28'],a:SL,b:KPW,n:[SK,'Wełnowiec Gnieźnieńska','Koszutka Słoneczna','Koszutka Morcinka','Katowice Chorzowska','Katowice Sokolska']},
+ {l:['M28'],a:KPW,b:SL,n:['Katowice Sokolska','Koszutka GIG','Wełnowiec Gnieźnieńska',SK]},
+ {l:['74'],a:CBP,b:CR,n:CHB},{l:['74'],a:CR,b:SL,n:[...CHS,['Michałkowice Pl. 11 Listopada',.76],'Michałkowice Urząd Miasta','Siemianowice Michałkowicka','Siemianowice Nowy Świat']},
+ {l:['74'],a:SL,b:CR,n:[['Siemianowice Nowy Świat',.08],'Siemianowice Michałkowicka','Michałkowice Urząd Miasta','Michałkowice Pl. 11 Listopada','Michałkowice Domina','Michałkowice Budryka','Maciejkowice Michałkowicka','Maciejkowice Dwór','Chorzów Stary Zakłady Azotowe','Chorzów Stary Plac Jana','Chorzów Stary Kościół','Chorzów Stary Bożogrobców','Chorzów Stary Plac Piastowski','Chorzów Stary Szyb Prezydent','Chorzów Liceum Katolickie']},
+ {l:['74'],a:CR,b:CBP,n:CHB.slice().reverse()},
+ {l:['663'],a:SL,b:CBP,n:[['Siemianowice Nowy Świat',.056],...P663]},
+ {l:['22'],a:SK,b:CSP,n:MK22},{l:['22'],a:CSP,b:SK,n:[...MK22.slice(2).reverse(),'Siemianowice Hutnicza']},
+ {l:['43','27'],a:BG,b:SL,n:['Bańgów Przychodnia','Bańgów Krupanka','Siemianowice Strzelnica','Siemianowice Urząd Skarbowy']},
+ {l:['43','27'],a:SL,b:BG,n:['Siemianowice Urząd Skarbowy','Siemianowice Strzelnica','Bańgów Zwycięstwa','Bańgów Krupanka','Bańgów Przychodnia']}];
+function midFr(n){const N=n.length,f=n.map(x=>typeof x==='string'?null:x[1]);let pi=-1,pf=0;
+ for(let k=0;k<=N;k++){if(k===N||f[k]!=null){const nf=k===N?1:f[k];for(let j=pi+1;j<k;j++)f[j]=pf+(nf-pf)*(j-pi)/(k-pi);pi=k;pf=nf}}return f}
+function applyMids(T2){for(const tr of T2)for(const r of MIDR){if(!r.l.includes(tr.line))continue;const st=tr.st;
+ for(let i=0;i<st.length-1;i++){if(st[i][0]===r.a&&st[i+1][0]===r.b){const ta=st[i][1],tb=st[i+1][1],fx=midFr(r.n);
+  st.splice(i+1,0,...r.n.map((x,k)=>[typeof x==='string'?x:x[0],ta+Math.round(fx[k]*(tb-ta)),1]));break}}}}
+function allTrips(day){const T2=[],add=(t,line,st,dest)=>T2.push({t,line,st,dest});const w=day==='w';
+ /* 91 */
+ const r1=T.am.ride[day];T.am[day].split(' ').forEach(x=>{const d=toM(x);add('b','91',[[BY,d],...MID_O.map(([n,o,e])=>e?[n,d+o,1]:[n,d+o]),[SL,d+r1-1,1],[RY,d+r1]],'Sosnowiec Urząd Miasta')});
+ const r2=T.pm.ride[day];T.pm[day].split(' ').forEach(x=>{if(x.endsWith('x'))return;const d=toM(x);add('b','91',[[RY,d],[SL,d+1],...MID_Z.map(([n,o,e])=>e?[n,d+o,1]:[n,d+o]),[BY,d+r2]])});
+ if(w){busTrips('do').concat(busTrips('z')).forEach(tr=>{const st=tr.st.slice();
+   if((tr.line==='185'||tr.line==='85')&&st[0][0]===BY&&st[1]&&st[1][0]===BZS){const b=st[0][1];st.splice(1,0,[ROB,b+(tr.line==='85'?6:5)],[BSO,b+(tr.line==='85'?10:9)])}
+   if(tr.line==='M17'&&st[0][0]===BY)st.splice(1,0,[BSO,st[0][1]+8]);
+   if(tr.line==='M17'&&st[0][0]===BG){const dw=st[1][1];st.splice(2,0,[BSO,dw+7],[RSI,dw+10])}
+   if((tr.line==='185'||tr.line==='85')&&st[0][0]===BZS){const b=st[0][1];st.splice(1,0,[BSO,b+(tr.line==='85'?5:4)],[RSI,b+(tr.line==='85'?9:8)])}
+   if(tr.line==='M25'&&st[0][0]===BG)st.push([KS2,st[st.length-1][1]+22,1]);
+   if(tr.line==='M25'&&st[0][0]===SL)st.unshift([KS2,st[1][1]-28,1]);
+   if(tr.line==='M28'&&st[st.length-1][0]===SL)st.push([KPW,st[st.length-1][1]+17,1]);
+   if(tr.line==='M28'&&st[0][0]===SL)st.unshift([KPW,st[0][1]-15]);
+   add('b',tr.line,st.map(x=>x[2]?x:[x[0],x[1]]))});
+  Z.b74.forEach(b=>add('b','74',[[CBP,b],[CR,b+10],[SL,b+35,1],[RY,b+36]]));
+  Z.r74.forEach(r=>add('b','74',[[RY,r],[SL,r+1],[CR,r+26,1],[CBP,r+38]]));
+  Z.r663.forEach(r=>add('b','663',[[RY,r],[SL,r+1],[CBP,r+37]]));
+  Z.s22.forEach(b=>add('b','22',[[CSP,b],[SK,b+22,1]]));
+  Z.k22.forEach(b=>add('b','22',[[SK,b],[CSP,b+21,1]]));
+  /* 42 i 148 przez Rozbark i Brzeziny Śląskie Stare Osiedle */
+  [['42','Będzin Kościuszki',SDEP[ROB][0][2]],['148','Dołki Kaplica',SDEP[ROB][3][2]]].forEach(([ln,dest,l])=>ML(l).forEach(t=>add('b',ln,[[BY,t-6,2],[ROB,t],[BSO,t+4]],dest)));
+  [['42',SDEP[BSO][0][2]],['148',SDEP[BSO][3][2]]].forEach(([ln,l])=>ML(l).forEach(t=>add('b',ln,[[BSO,t],[RSI,t+4],[BY,t+12,1]],BY)));
+  /* M3 Tarnowskie Góry → Bytom → Chorzów → Katowice */
+  ML('04:00 04:15 04:30 04:45 05:00 05:15 05:30 05:45 06:00 06:15 06:30 06:45 07:00 07:15 07:30 07:45 08:00 08:15 08:30 08:45 09:00 09:15 09:30 09:45 10:00 10:15 10:30 10:45 11:00 11:15 11:30 11:45 12:00 12:15 12:30 12:45 13:00 13:15 13:30 13:45 14:00 14:15 14:30 14:45 15:00 15:15 15:30 15:45 16:00 16:15 16:30 16:45 17:00 17:15 17:30 17:45 18:00 18:15 18:30 18:45 19:00 19:15 19:30 19:50 20:10 20:30 20:50 21:10 21:30 21:50 22:10')
+   .forEach(t=>add('b','M3',[[TGD,t],[BY,t+25,1],[CR,t+44,1],[KD,t+57,1]]));
+
+  /* M3 Katowice → Chorzów → Bytom → Tarnowskie Góry (odjazdy z Bytom Dworzec) */
+  ML('04:48 05:10 05:36 05:51 06:06 06:21 06:36 06:51 07:06 07:21 07:36 07:51 08:06 08:21 08:36 08:51 09:06 09:21 09:36 09:51 10:06 10:21 10:36 10:51 11:06 11:21 11:36 11:51 12:06 12:21 12:36 12:51 13:06 13:21 13:36 13:51 14:06 14:21 14:36 14:51 15:06 15:21 15:36 15:51 16:06 16:21 16:36 16:51 17:06 17:21 17:36 17:51 18:06 18:21 18:36 18:51 19:05 19:18 19:32 19:47 20:02 20:17 20:32 20:47 21:02 21:17 21:32 21:47 22:02 22:22 22:42')
+   .forEach(b=>add('b','M3',[[KD,b-30,2],[CR,b-14,2],[BY,b],[TGD,b+25,1]]));
+  /* M14 Gliwice → Tarnowskie Góry → Nakło (kursy przelotowe) i kursy do TG */
+  const m14g=ML('03:43 04:33 05:33 06:33 07:43 08:43 09:43 10:43 11:43 12:33 13:31 14:43 15:43 16:43 17:43 18:33 20:33'),m14t=ML('04:20 05:11 06:13 07:13 08:23 09:23 10:23 11:23 12:23 13:13 14:13 15:26 16:28 17:27 18:23 19:12 21:12');
+  m14g.forEach((g,i)=>add('b','M14',[[GLI,g],[TGD,m14t[i]],[NAK,m14t[i]+6,1]]));
+  ML('05:03 06:03 07:09 14:13 15:13 16:13 17:13').forEach(g=>add('b','M14',[[GLI,g],[TGD,g+40,1]]));
+  ML('04:32 05:32 06:39 07:32 08:12 08:39 09:32 10:32 11:32 12:32 13:23 14:39 15:39 16:39 17:32 18:32 19:32 20:39 21:32 22:39').forEach(n=>add('b','M14',[[NAK,n],[TGD,n+6,1],[GLI,n+46,1]]));
+  /* M1 Gliwice ⇄ Katowice Mickiewicza */
+  ML('03:37 04:07 04:29 04:43 05:01 05:16 05:31 05:46 06:01 06:16 06:31 06:46 07:00 07:15 07:30 07:45 08:00 08:15 08:30 08:45 09:15 09:45 10:15 10:45 11:15 11:45 12:15 12:45 13:15 13:30 13:45 14:00 14:15 14:30 14:45 14:59 15:14 15:29 15:44 15:59 16:14 16:29 16:44 17:00 17:30 18:00 18:30 19:07 19:47 20:47 21:47').forEach(g=>add('b','M1',[[GLI,g],[KMI,g+46,1]]));
+  ML('04:34 05:04 05:31 05:46 06:01 06:16 06:31 06:46 07:01 07:16 07:31 07:46 08:01 08:16 08:31 08:46 09:01 09:16 09:31 09:46 10:16 10:46 11:16 11:46 12:16 12:46 13:16 13:46 14:16 14:31 14:46 15:01 15:16 15:31 15:46 16:01 16:16 16:31 16:46 17:01 17:16 17:31 17:46 18:04 18:34 19:04 19:34 20:04 20:42 21:42 22:42').forEach(k=>add('b','M1',[[KMI,k],[GLI,k+46,1]]));
+  /* Tramwaje Szombierki Kościół ⇄ Bytom Zamłynie ⇄ Bytom Plac Sikorskiego (linie 2, 5, 9, 30) */
+  const TK={'2':['01:05 03:24 04:28 04:54 05:23 05:53 06:23 06:53 07:23 07:53 08:23 08:53 09:23 09:53 10:23 10:53 11:23 11:53 12:23 12:53 13:23 13:53 14:23 14:53 15:23 15:53 16:23 16:53 17:23 17:53 18:23 18:53 19:23 19:53 20:23 20:53 21:23 21:53 22:23 22:53 23:21 23:50',
+    '01:10 03:29 04:33 04:59 05:29 05:59 06:29 06:59 07:29 07:59 08:29 08:59 09:29 09:59 10:29 10:59 11:29 11:59 12:29 12:59 13:29 13:59 14:29 14:59 15:29 15:59 16:29 16:59 17:29 17:59 18:29 18:59 19:29 19:59 20:29 20:59 21:29 21:59 22:29 22:59 23:26 23:55'],
+   '5':['04:14 04:40 05:08 05:38 06:08 06:38 07:08 07:38 08:08 08:38 09:08 09:38 10:08 10:38 11:08 11:38 12:08 12:38 13:08 13:38 14:08 14:38 15:08 15:38 16:08 16:38 17:08 17:38 18:08 19:08',
+    '04:19 04:45 05:14 05:44 06:14 06:44 07:14 07:44 08:14 08:44 09:14 09:44 10:14 10:44 11:14 11:44 12:14 12:44 13:14 13:44 14:14 14:44 15:14 15:44 16:14 16:44 17:14 17:44 18:14 19:14'],
+   '9':['04:34 05:15 05:35 05:55 06:15 06:35 06:55 07:15 07:35 07:55 08:15 08:35 08:55 09:15 09:35 09:55 10:15 10:35 10:55 11:15 11:35 11:55 12:15 12:35 12:55 13:15 13:35 13:55 14:15 14:35 14:55 15:15 15:35 15:55 16:15 16:35 16:55 17:15 17:35 17:55 18:15 18:35 18:55 19:15 19:55 20:15 20:55 21:35 21:55 22:15 22:55 23:30',
+    '04:39 05:21 05:41 06:01 06:21 06:41 07:01 07:21 07:41 08:01 08:21 08:41 09:01 09:21 09:41 10:01 10:21 10:41 11:01 11:21 11:41 12:01 12:21 12:41 13:01 13:21 13:41 14:01 14:21 14:41 15:01 15:21 15:41 16:01 16:21 16:41 17:01 17:21 17:41 18:01 18:21 18:41 19:01 19:21 20:01 20:21 21:01 21:41 22:01 22:21 23:01 23:35'],
+   '30':['05:30 06:30 07:30 09:30 10:30 12:30 14:02 15:02 16:02','05:36 06:36 07:36 09:36 10:36 12:36 14:08 15:08 16:08']};
+  for(const ln in TK){const k=ML(TK[ln][0]),zz=ML(TK[ln][1]);k.forEach((t,i)=>{let z=zz[i];if(z==null||z-t<3||z-t>9)z=t+5;add('t',ln,[[SZK,t],[BZA,z],[BPS,z+3,1]])})}
+  /* z centrum: odjazdy z Bytom Zamłynie 01t (pn–pt) */
+  [['2','00:37 03:07 04:09 04:46 05:14 05:44 06:14 06:44 07:14 07:44 08:14 08:44 09:14 09:44 10:14 10:44 11:14 11:44 12:14 12:44 13:14 13:44 14:14 14:44 15:14 15:44 16:14 16:44 17:14 17:44 18:14 18:44 19:14 19:44 20:14 20:44 21:14 21:44 22:14 22:44 23:12 23:37'],
+   ['5','04:27 04:59 05:29 05:59 06:29 06:59 07:29 07:59 08:29 08:59 09:29 09:59 10:29 10:59 11:29 11:59 12:29 12:59 13:29 13:59 14:29 14:59 15:29 15:59 16:29 16:59 17:29 17:59 18:29 19:29'],
+   ['9','04:20 04:57 05:17 05:37 05:57 06:17 06:37 06:57 07:17 07:37 07:57 08:17 08:37 08:57 09:17 09:37 09:57 10:17 10:37 10:57 11:17 11:37 11:57 12:17 12:37 12:57 13:17 13:37 13:57 14:17 14:37 14:57 15:17 15:37 15:57 16:17 16:37 16:57 17:17 17:37 17:57 18:17 18:37 18:57 19:17 19:37 20:17 20:37 21:17 21:57 22:23'],
+   ['30','05:52 06:52 08:09 09:52 11:09 12:52 14:22 15:22 16:22']].forEach(([ln,l])=>ML(l).forEach(z=>add('t',ln,[[BPS,z-3,ln==='5'||ln==='30'?2:0],[BZA,z],[SZK,z+5,1]].map(x=>x[2]?x:[x[0],x[1]]))));
+  /* Autobusy Bytom Dworzec ⇄ Bytom Zamłynie ⇄ Szombierki Kościół (rj.transportgzm.pl, dzień roboczy 27.11.2026).
+     Z centrum jadą przez Zamłynie; do centrum jadą ul. Powstańców Warszawskich (bez Zamłynia). */
+  const MX=s=>ML(s.replace(/[a-z]/g,'')),pr=(a,b,d)=>a.map((t,i)=>{const x=b[i];return x!=null&&x-t>=1&&x-t<=9?x:t+d});
+  [['118','Chebzie Dworzec PKP','04:06 04:31 05:07 05:47 06:27 07:07 07:37 08:17 08:47 09:17 09:47 10:17 10:57 11:42 12:17 12:47 13:12 13:47 14:27 15:12 15:42 16:22 16:57 17:27 17:52 18:32 19:06 19:46 20:16 20:46 21:06 21:46',
+    '04:09 04:34 05:11 05:51 06:31 07:11 07:41 08:21 08:51 09:21 09:51 10:21 11:01 11:46 12:21 12:51 13:16 13:51 14:31 15:16 15:46 16:26 17:01 17:31 17:56 18:36 19:10 19:50 20:20 20:50 21:10 21:50'],
+   ['146','Halemba Pętla','03:41 04:11 04:41 05:12 05:42 06:12 06:42 07:12 07:42 08:12 08:42 09:32 10:32 11:32 12:32 13:12 13:42 14:12 14:42 15:12 15:42 16:12 16:42 17:12 17:42 18:12 18:42 19:31 20:31 21:31 22:31 23:31',
+    '03:44 04:14 04:44 05:16 05:46 06:16 06:46 07:16 07:46 08:16 08:46 09:36 10:36 11:36 12:36 13:16 13:46 14:16 14:46 15:16 15:46 16:16 16:46 17:16 17:46 18:16 18:46 19:35 20:35 21:35 22:35 23:34'],
+   ['623N','Miechowice Pętla','00:24 01:24 02:24 03:24','00:27 01:27 02:27 03:27']]
+   .forEach(([ln,dest,z,k])=>{const zs=MX(z),ks=pr(zs,MX(k),3);zs.forEach((t,i)=>add('b',ln,[[BY,t-2,2],[BZA,t],[SZK,ks[i]]],dest))});
+  [['183','Miechowice Pętla','04:21 04:47 05:21 05:56 06:36 07:31 08:26 09:16 10:16 11:16 12:20 13:16 14:06 15:06 15:41 16:31 17:16 18:16 19:16 20:16 21:16 22:06',
+    '04:22 04:48 05:23 05:58 06:38 07:33 08:28 09:18 10:18 11:18 12:22 13:18 14:08 15:08 15:43 16:33 17:18 18:18 19:17 20:17 21:17 22:07',
+    '04:25 04:51 05:27 06:02 06:42 07:37 08:32 09:22 10:22 11:22 12:26 13:22 14:12 15:12 15:47 16:37 17:22 18:22 19:21 20:21 21:21 22:11'],
+   ['227','pętla przez Łagiewniki do Bytom Dworzec','05:30 06:30 07:30 08:30 09:30 10:30 11:30 12:30 13:30 14:30 15:30 16:30 17:55 20:00 22:25',
+    '05:32 06:32 07:32 08:32 09:32 10:32 11:32 12:32 13:32 14:32 15:32 16:32 17:57 20:01 22:26',
+    '05:36 06:36 07:36 08:36 09:36 10:36 11:36 12:36 13:36 14:36 15:36 16:36 18:01 20:05 22:30']]
+   .forEach(([ln,dest,b,z,k])=>{const bs=ML(b),zs=pr(bs,ML(z),2),ks=pr(zs,ML(k),4);bs.forEach((t,i)=>add('b',ln,[[BY,t],[BZA,zs[i]],[SZK,ks[i]]],dest))});
+  ML('04:06 04:59 05:29 05:59 06:29 06:58 07:28 07:58 08:28 08:58 09:28 09:58 10:58 11:58 12:58 13:28 13:58 14:28 14:58 15:28 15:58 16:28 16:58 17:28 17:58 18:28 19:00 20:00 21:00 22:00 23:00')
+   .forEach(t=>add('b','M21',[[BY,t-6,2],[SZK,t]],'Wygoda Skrzyżowanie'));
+  ML('03:44 04:04').forEach(t=>add('t','3',[[BZA,t],[SZK,t+5,1]],'Mikulczyce Pętla'));
+  [['118','04:15 04:45 05:18 06:04 06:45 07:15 07:50 08:21 08:51 09:21 09:51 10:31 11:16 11:51 12:21 12:46 13:21 14:10 14:46 15:11 15:51 16:26 17:01 17:35 18:15 18:45 19:20 19:46 20:26 20:46 21:26 22:07 22:43 23:30'],
+   ['127','05:28 06:28 07:28 08:28 09:28 10:28 11:28 12:28 13:28 14:28 15:28 16:28 17:28 18:51 19:46 21:29'],
+   ['146','03:28 04:58 05:37 06:15 06:45 07:15 07:45 08:15 08:45 09:15 09:45 10:15 11:15 12:15 13:15 13:45 14:15 14:45 15:15 15:45 16:15 16:45 17:15 17:45 18:15 18:45 19:12 20:11 21:11 22:11 23:10 23:50'],
+   ['183','05:09 05:46 06:28 07:03 07:43 08:43 09:33 10:23 11:23 12:23 13:28 14:23 15:13 16:03 16:53 17:43 18:43 19:38 20:38 21:38 22:28 23:07'],
+   ['M21','04:23 05:29 06:29 06:59 07:29 07:59 08:29 08:59 09:29 09:59 10:29 11:29 12:29 13:31 14:01 14:31 15:01 15:31 16:01 16:31 17:01 17:29 17:59 18:29 19:27 20:27 21:27 22:27 23:23'],
+   ['623N','00:48 01:48 02:48 03:54']].forEach(([ln,l])=>ML(l).forEach(t=>add('b',ln,[[SZK,t],[BY,t+5,1]],BY)));
+  /* S1 Gliwice ⇄ Chorzów Batory ⇄ Katowice (dni robocze) */
+  ML('04:11 04:38 04:55 05:45 06:13 06:37 07:04 07:44 08:29 08:54 09:10 09:37 10:08 10:23 11:25 11:43 12:10 12:58 13:14 13:36 14:30 14:53 15:13 15:42 16:13 16:38 17:07 17:41 18:06 18:29 19:21 19:43 20:14 20:35 21:04 21:37 22:13 22:33')
+   .forEach(t=>add('k','S1',[[GLI,t],[CB,t+21,1],[KTW,t+31,1]]));
+  const kd=ML('04:14 04:44 05:21 05:57 06:13 06:37 07:16 07:43 08:22 08:59 09:28 10:02 10:28 10:41 11:29 11:54 12:05 12:30 13:34 14:07 14:24 14:58 15:35 15:51 16:28 17:03 17:19 17:47 18:29 18:43 19:29 19:54 20:10 20:41 21:12 21:43 22:53'),
+   ga=ML('04:42 05:11 05:49 06:25 06:41 07:05 07:45 08:10 08:49 09:25 09:56 10:29 10:56 11:08 11:56 12:21 12:33 12:58 14:01 14:35 14:51 15:26 16:03 16:18 16:55 17:30 17:47 18:15 18:55 19:10 19:56 20:21 20:37 21:09 21:40 22:09 23:20');
+  kd.forEach((t,i)=>add('k','S1',[[KTW,t],[CB,t+8,1],[GLI,ga[i]]]))}
+ /* pociągi Bytom ⇄ Chorzów (S8 tylko pn–pt) + S82 do Nakła i Tarnowskich Gór */
+ const N82={'4:43':['5:12','5:16'],'6:49':['7:18','7:22'],'8:55':['9:22','9:26'],'10:40':['11:07','11:11'],'13:48':['14:15','14:19'],'15:48':['16:15','16:19'],'17:39':['18:07','18:11'],'21:35':['22:07','22:11']};
+ const S82s={'6:10':['5:47','5:51'],'8:15':['7:46','7:50'],'10:08':['9:49','9:53'],'11:59':['11:40','11:44'],'14:05':['13:46','13:50'],'17:08':['16:46','16:50'],'19:09':['18:50','18:54'],'21:06':['20:47','20:51']};
+ TR.do.forEach(([ln,ts,d])=>{if(d==='w'&&!w)return;const v=ts.split(' ').map(toM),st=STA.map((s,i)=>[s===BYK?BYK:s,v[i]]);
+  const x=S82s[ts.split(' ')[0]];if(ln==='S82'&&x)st.unshift([TGr,toM(x[0])],[NAK,toM(x[1])]);add('k',ln,st)});
+ TR.z.forEach(([ln,ts,d])=>{if(d==='w'&&!w)return;const v=ts.split(' ').map(toM),st=STA.slice().reverse().map((s,i)=>[s,v[i]]);
+  const x=N82[ts.split(' ')[0]];if(ln==='S82'&&x)st.push([NAK,toM(x[0])],[TGr,toM(x[1])]);add('k',ln,st)});
+ applyMids(T2);return T2}
+let TRIPCACHE={};const tripsFor=day=>TRIPCACHE[day]||(TRIPCACHE[day]=allTrips(day));
+function raptor(src,dst,T0,day,R=3){const trips=tripsFor(day),INF=1e9,arr=[],par=[];
+ arr[0]={};par[0]={};src.forEach(s=>{arr[0][s]=T0;par[0][s]=null});
+ src.forEach(s=>(NB[s]||[]).forEach(([n,w])=>{if((arr[0][n]??INF)>T0+w){arr[0][n]=T0+w;par[0][n]={w:1,from:s}}}));
+ for(let k=1;k<=R;k++){arr[k]={...arr[k-1]};par[k]={};const upd=[];
+  for(const tr of trips){let b=-1;for(let i=0;i<tr.st.length;i++){const[n,t]=tr.st[i];
+    if(b>=0&&t<(arr[k][n]??INF)){arr[k][n]=t;par[k][n]={tr,b,e:i};upd.push(n)}
+    const pa=arr[k-1][n];if(b<0&&pa!=null){let pp;for(let j=k-1;j>=0;j--){if(par[j][n]!==undefined){pp=par[j][n];break}}const mt=pp&&pp.tr?(pp.tr.t==='k'||tr.t==='k'?3:2):(pp&&pp.w&&k>1?2:0);if(pa+mt<=t)b=i}}}
+  for(const n of upd)(NB[n]||[]).forEach(([m,w])=>{if(arr[k][n]+w<(arr[k][m]??INF)){arr[k][m]=arr[k][n]+w;par[k][m]={w:1,from:n}}})}
+ const out=[];for(let k=1;k<=R;k++){let bd=null;dst.forEach(d=>{if(par[k][d]!==undefined&&(bd==null||arr[k][d]<arr[k][bd]))bd=d});if(bd==null)continue;
+  const legs=[];let n=bd,kk=k,guard=0;
+  while(guard++<20){let p=par[kk][n];if(p===undefined){kk--;if(kk<0)break;continue}if(p===null)break;
+   if(p.w){legs.unshift({t:'w',line:'pieszo',from:p.from,to:n,dep:arr[kk][p.from],arr:arr[kk][n],est:true});n=p.from;continue}
+   const s=p.tr.st,lg={t:p.tr.t,line:p.tr.line,from:s[p.b][0],to:s[p.e][0],dep:s[p.b][1],arr:s[p.e][1],est:!!s[p.e][2],estDep:!!s[p.b][2],path:s.slice(p.b,p.e+1).map(x=>x[0])};
+   legs.unshift(lg);n=s[p.b][0];kk--}
+  if(!legs.some(l=>l.t!=='w'))continue;
+  const fr=legs.findIndex(l=>l.t!=='w');for(let i=fr-1;i>=0;i--){const nx=legs[i+1],w=legs[i].arr-legs[i].dep;legs[i].arr=nx.dep;legs[i].dep=nx.dep-w}
+  let lr=-1;legs.forEach((l,i)=>{if(l.t!=='w')lr=i});
+  out.push(legs)}
+ return out}
+function cityRoutes(src,dst,T0,day,mode){const res=[],seen=new Set();let t=mode==='dep'?T0:T0-180;const tEnd=mode==='dep'?T0+240:T0;
+ for(let it=0;it<14&&t<tEnd;it++){const js=raptor(src,dst,t,day);if(!js.length)break;let nextT=1e9;
+  js.forEach(legs=>{const ride=legs.filter(l=>l.t!=='w'),s=legs[0].dep,e=legs[legs.length-1].arr,k=s+'|'+e+'|'+ride.map(l=>l.line+l.from).join();
+   nextT=Math.min(nextT,ride[0].dep+1);if(seen.has(k))return;seen.add(k);
+   let slack=99;for(let i=1;i<legs.length;i++){const l=legs[i];if(l.t==='w')continue;let j=i-1,w=0;while(j>=0&&legs[j].t==='w'){w+=legs[j].arr-legs[j].dep;j--}if(j>=0)slack=Math.min(slack,l.dep-legs[j].arr-w)}
+   res.push({legs,s,e,x:ride.length-1,slack,est:legs.some(l=>l.est),via:ride.length>1?ride.slice(0,-1).map(l=>l.to).join(', '):'bez przesiadki'})});
+  t=nextT}
+ const inW=res.filter(c=>mode==='dep'?c.s>=T0:c.e<=T0);
+ let opt=inW.filter(a=>!inW.some(b=>beats(b,a))).sort((a,b)=>a.s-b.s||a.e-b.e);const md=Math.min(...opt.map(c=>c.e-c.s));opt=opt.filter(c=>c.e-c.s<=md+40);
+ const show=mode==='dep'?opt.slice(0,6):opt.slice(-6);
+ const best=show.length?(mode==='dep'?show.reduce((m,c)=>c.e<m.e?c:m):show.reduce((m,c)=>c.s>m.s?c:m)):null;
+ const fast=show.length?show.reduce((m,c)=>(c.e-c.s)<(m.e-m.s)?c:m):null;return{show,best,fast}}
+function geoMap(R){const nodes=[];R.legs.forEach(l=>(l.path||[l.from,l.to]).forEach(n=>{if(GEO[n]&&!nodes.includes(n))nodes.push(n)}));
+ if(!nodes.length)return'';const la=nodes.map(n=>GEO[n][0]),lo=nodes.map(n=>GEO[n][1]);
+ let y0=Math.min(...la),y1=Math.max(...la),x0=Math.min(...lo),x1=Math.max(...lo);const py=Math.max(.01,(y1-y0)*.18),px=Math.max(.015,(x1-x0)*.18);y0-=py;y1+=py;x0-=px;x1+=px;
+ const P=n=>[((GEO[n][1]-x0)/(x1-x0)*100).toFixed(2),((y1-GEO[n][0])/(y1-y0)*100).toFixed(2)];
+ const stamps={},put=(n,t,c)=>(stamps[n]=stamps[n]||[]).push([t,c]);let rs='',prev=null,walk=0;
+ R.legs.forEach(l=>{const pth=(l.path||[l.from,l.to]).filter(n=>GEO[n]);if(pth.length<2&&l.t!=='w'){}
+  const d='M'+pth.map(n=>P(n).join(' ')).join(' L');
+  if(l.t==='w'){walk+=l.arr-l.dep;if(pth.length>1)rs+=`<path d="${d}" stroke="#56607a" stroke-width="4" stroke-dasharray="3 5" fill="none" vector-effect="non-scaling-stroke"/>`;return}
+  rs+=`<path d="${d}" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="${d}" stroke="${col(l.line)}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const f=l.from,to=l.to;
+  if(prev){const w=l.dep-prev.arr-walk,pa=stamps[prev.to]&&stamps[prev.to].length&&prev.to===f?stamps[f].pop():null;put(f,(pa?pa[0]+' ':'')+'⇄'+w+'′ '+fmt(l.dep)+' '+l.line,'x')}else put(f,fmt(l.dep)+' '+l.line,'d');
+  put(to,fmt(l.arr),'a');prev=l;walk=0});
+ {const z=R.legs[R.legs.length-1];if(z.t==='w'&&GEO[z.to])put(z.to,'~'+fmt(z.arr),'a')}
+ const keyN=new Set(Object.keys(stamps));
+ return`<div class="map geo"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${rs}</svg><div class="pts">${nodes.map(n=>{const[x,y]=P(n);const lab=keyN.has(n);
+  return`<button type="button" class="pt sr ${lab?'on':'mid dim'}" data-stop="${esc(n)}" style="left:${x}%;top:${y}%" aria-label="Odjazdy: ${esc(n)}"><i></i><span>${esc(n.replace('Siemianowice ','Siem. '))}${lab?stamps[n].map(([t,c])=>`<em class="${c}">${esc(t)}</em>`).join(''):''}</span></button>`}).join('')}</div></div>`}
+
+function renderAny(){
+ document.querySelectorAll('[data-dir]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===S.dir));
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+ document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===S.day));
+ $('#now').classList.toggle('on',S.follow&&isToday());
+ if(document.activeElement!==$('#tm'))$('#tm').value=fmt(S.t);
+ $('#hc').textContent=document.documentElement.classList.contains('noctl')?'Pokaż ustawienia (odjazd, godzina)':'Ukryj ustawienia';
+ if(document.activeElement!==$('#aFrom'))$('#aFrom').value=S.af;if(document.activeElement!==$('#aTo'))$('#aTo').value=S.at;
+ $('#ttl').innerHTML=`${esc(S.af||'Skąd?')} → ${esc(S.at||'Dokąd?')}<small>dowolna trasa w metropolii GZM i Kolejach Śląskich</small>`;
+ $('#stat').textContent=`${S.mode==='dep'?'odjazd od':'przyjazd do'} ${fmt(S.t)} · ${DAYN[S.day]}`;
+ const a=S.af.trim(),b=S.at.trim(),rec=S.rec.map(([x,y])=>`<button type="button" data-rec="${esc(x)}|${esc(y)}">${esc(x)} → ${esc(y)}</button>`).join('');
+ if(!a||!b){$('#other').innerHTML=`<h2>Wpisz przystanek początkowy i docelowy</h2><p class="note" style="margin:0">Dowolny przystanek autobusowy, tramwajowy lub trolejbusowy ZTM w metropolii albo stacja Kolei Śląskich, np. „Bytom Szombierki Kościół” → „Nakło Śląskie”. Podpowiedzi obejmują przystanki ZTM w Bytomiu, Tarnowskich Górach, Nakle Śląskim, Siemianowicach, Chorzowie, Gliwicach, główne przystanki Katowic i stacje KŚ w tych miastach; możesz też wpisać każdą inną nazwę.</p>${rec?`<p class="note">Ostatnio szukane:</p><div class="recent">${rec}</div>`:''}`;return}
+ const corridor=(isBy(a)&&isSiem(b))||(isSiem(a)&&isBy(b));
+ const ra=resolvePlace(a),rb=resolvePlace(b);let inapp='';
+ if(ra&&rb){const Rz=cityRoutes(ra.nodes,rb.nodes,S.t,S.day,S.mode);liveQueue(Rz.show);
+  const miss=[ra,rb].map((r,i)=>r.exact?'':`<li>${esc(i?b:a)} – liczę od węzła ${esc(r.city)} (${esc(r.nodes.slice(0,2).join(' / '))}); dojazd ${i?'z węzła do przystanku':'z przystanku do węzła'}: <a href="${esc(i?jdAny(rb.nodes[0],b):jdAny(a,ra.nodes[0]))}" target="_blank" rel="noopener">Jakdojade ↗</a></li>`).join('');
+  if(Rz.show.length){const bb=Rz.best;
+   inapp=`<div class="anyhero"><p class="lbl" style="margin:0;color:var(--mute);font-weight:600;font-size:14px">Najlepsze ${S.mode==='dep'?'od '+fmt(S.t):'na '+fmt(S.t)} · ${DAYN[S.day]}</p>
+    <div class="big" style="margin-top:6px"><div><div class="t">${fmt(bb.s)}</div><div class="p">${esc(bb.legs[0].from)}</div></div>${bar(bb,bb.s,bb.e)}<div class="end"><div class="t">${bb.est?'~':''}${fmt(bb.e)}</div><div class="p">${esc(bb.legs[bb.legs.length-1].to)}</div></div></div>
+    <div class="badges"><span class="badge y">${bb.e-bb.s} min w drodze</span><span class="badge">${bb.x?(bb.x===1?'1 przesiadka':bb.x+' przesiadki'):'bez przesiadki'}</span></div></div>
+    ${miss?`<ul class="note" style="margin:6px 0 0;padding-left:18px">${miss}</ul>`:''}
+    <ul class="opt" style="margin-top:12px">${Rz.show.map(c=>{const k='x'+ckey(c);return`<li${c===bb?' aria-current="true"':''}><button class="cr" data-m="${esc(k)}"><span class="go"><b>${fmt(c.s)} → ${c.est?'~':''}${fmt(c.e)}</b>${realEnd(c)}<small class="st">${esc(sh(c.legs[0].from))} → ${esc(sh(c.legs[c.legs.length-1].to))}</small><small class="${c.x?'xt':''}">${c.e-c.s} min · ${esc(xtxt(c))}</small></span>${legList(c)}<span class="tags">${c===bb?`<span class="tag y">${S.mode==='dep'?'Najwcześniej na miejscu':'Najpóźniejszy wyjazd'}</span>`:''}${c===Rz.fast?`<span class="tag">Najszybsze · ${c.e-c.s} min</span>`:''}${c.slack<5&&c.x?'<span class="tag r">ciasno</span>':''}<span class="tag mp">${S.open===k?'ukryj mapę ↑':'mapa ↓'}</span></span></button>${S.open===k?`<div class="inl rowmap">${geoMap(c)}<div class="acts"><a href="${esc(jdAny(c.legs[0].from,c.legs[c.legs.length-1].to))}" target="_blank" rel="noopener">Na żywo w Jakdojade ↗</a></div></div>`:''}</li>`}).join('')}</ul>
+    <p class="note">Planer liczy połączenia z: pociągów KŚ S82/S9/S8 (Tarnowskie Góry – Nakło – Bytom – Chorzów) i S1 (Gliwice – Chorzów Batory – Katowice), autobusów M3 (Tarnowskie Góry ⇄ Bytom ⇄ Chorzów ⇄ Katowice), M14 (Gliwice ⇄ Tarnowskie Góry ⇄ Nakło), M1 (Gliwice ⇄ Katowice), M25/M28 (Katowice ⇄ Siemianowice), linii Bytom ⇄ Siemianowice i Chorzów ⇄ Siemianowice tramwajów 2, 3, 5, 9, 30 (Szombierki ⇄ Zamłynie ⇄ Bytom Plac Sikorskiego) oraz autobusów 118, 146, 183, 227, M21, 127 i nocnego 623N (Bytom Dworzec ⇄ Zamłynie ⇄ Szombierki Kościół). W weekend – tylko pociągi S82/S9 i linia 91. ~ = czas szacowany.</p>`}
+  else inapp=`<p class="note" style="margin:8px 0">Planer nie znalazł połączenia w ciągu 4 godzin ze swoich danych (pociągi KŚ, M3, M25/M28 i linie Bytom–Siemianowice; w weekend tylko S82/S9 i 91). Sprawdź w Jakdojade poniżej.</p>`}
+ else inapp=`<p class="note" style="margin:8px 0">Własne wyniki planer liczy dla miast: Bytom, Tarnowskie Góry, Nakło Śląskie, Katowice, Siemianowice Śląskie, Chorzów, Gliwice. Ten przystanek jest spoza tej listy – sprawdź w Jakdojade.</p>`;
+ $('#other').innerHTML=`<p class="lbl" style="margin:0;color:var(--mute);font-weight:600;font-size:14px">${S.mode==='dep'?'Odjazd od':'Przyjazd do'} ${fmt(S.t)} · ${DAYN[S.day]}</p>
+ <h2>${esc(a)} → ${esc(b)}</h2>
+ ${inapp}<details style="margin-top:10px"${ra&&rb?'':' open'}><summary>Sprawdź na żywo w innych wyszukiwarkach</summary>
+ ${corridor?`<div class="olinks"><button class="olk pri" type="button" data-corr="${isBy(a)?'do':'z'}" style="text-align:left"><b>Pełny widok Bytom ⇄ Siemianowice ↓</b><span>wszystkie warianty, filtr KŚ/autobusy, duża mapa</span></button></div>`:''}
+ <div class="olinks">
+  <a class="olk ${corridor?'':'pri'}" href="${esc(jdAny(a,b))}" target="_blank" rel="noopener"><b>Jakdojade ↗</b><span>ZTM + Koleje Śląskie, ${S.mode==='dep'?'odjazd od':'przyjazd do'} ${fmt(S.t)}, na żywo z opóźnieniami</span></a>
+  <a class="olk" href="${esc(gmAny(a,b))}" target="_blank" rel="noopener"><b>Google Maps ↗</b><span>transport publiczny; godzinę ustawisz w aplikacji</span></a>
+  <a class="olk" href="https://www.kolejeslaskie.pl/" target="_blank" rel="noopener"><b>Koleje Śląskie ↗</b><span>wyszukiwarka połączeń kolejowych i bilety</span></a>
+  <a class="olk" href="https://rj.transportgzm.pl/v2/" target="_blank" rel="noopener"><b>Rozkłady ZTM ↗</b><span>rozkład każdej linii i przystanku</span></a>
+ </div>
+ <p class="note">Jakdojade i Google Maps znają całą sieć GZM i KŚ oraz opóźnienia na żywo. Jeśli Jakdojade nie rozpozna nazwy, wybierz przystanek z jego listy podpowiedzi.</p></details>
+ ${rec?`<p class="note">Ostatnio szukane:</p><div class="recent">${rec}</div>`:''}`;requestAnimationFrame(declutterAll)}
+const STOPLIST=[["Bobrek Huta Julia","Bytom"],["Bobrek Osiedle Pod Brzozami","Bytom"],["Bobrek Ratusz","Bytom"],["Bobrek Szkoła nż","Bytom"],["Bobrek Wytrwałych","Bytom"],["Bytom Arki Bożka","Bytom"],["Bytom Batorego Szpital","Bytom"],["Bytom Chrobrego","Bytom"],["Bytom Cmentarz Mater Dolorosa","Bytom"],["Bytom Didura","Bytom"],["Bytom Dom Pogrzebowy","Bytom"],["Bytom Dworska Obwodnica nż","Bytom"],["Bytom Dworska ROD nż","Bytom"],["Bytom Dworzec","Bytom"],["Bytom Fałata","Bytom"],["Bytom Gallusa","Bytom"],["Bytom Grottgera","Bytom"],["Bytom Głęboka","Bytom"],["Bytom Jagiellońska","Bytom"],["Bytom Kochanowskiego","Bytom"],["Bytom Kościół św. Trójcy","Bytom"],["Bytom Krakowska","Bytom"],["Bytom Kraszewskiego","Bytom"],["Bytom Kruszcowa","Bytom"],["Bytom Kąpielisko","Bytom"],["Bytom Legionów nż","Bytom"],["Bytom Lodowisko","Bytom"],["Bytom Matejki","Bytom"],["Bytom Miarki","Bytom"],["Bytom Mickiewicza","Bytom"],["Bytom Moniuszki","Bytom"],["Bytom Musialika","Bytom"],["Bytom Nawrota","Bytom"],["Bytom Odrzańska nż","Bytom"],["Bytom Olimpijska","Bytom"],["Bytom Opera","Bytom"],["Bytom Park Mickiewicza","Bytom"],["Bytom Piłkarska nż","Bytom"],["Bytom Piłsudskiego","Bytom"],["Bytom Plac Akademicki nż","Bytom"],["Bytom Plac Kruczkowskiego","Bytom"],["Bytom Plac Rodła","Bytom"],["Bytom Plac Sikorskiego","Bytom"],["Bytom Plac Sobieskiego","Bytom"],["Bytom Pogoda","Bytom"],["Bytom Powstańców Warszawskich","Bytom"],["Bytom Powstańców Śląskich","Bytom"],["Bytom Prusa","Bytom"],["Bytom Pułaskiego","Bytom"],["Bytom Sandomierska","Bytom"],["Bytom Smolenia","Bytom"],["Bytom Sokoła","Bytom"],["Bytom Stadion","Bytom"],["Bytom Strzelców Bytomskich","Bytom"],["Bytom Szkoła Medyczna","Bytom"],["Bytom Sąd","Bytom"],["Bytom Teatr Rozbark","Bytom"],["Bytom Urząd Miejski","Bytom"],["Bytom Urząd Pracy nż","Bytom"],["Bytom Wallisa","Bytom"],["Bytom Wesoła","Bytom"],["Bytom Wrocławska","Bytom"],["Bytom Zajezdnia","Bytom"],["Bytom Zamłynie","Bytom"],["Bytom Łagiewnicka","Bytom"],["Bytom Łużycka","Bytom"],["Bytom Żeromskiego Szpital","Bytom"],["Dąbrowa Miejska Celna nż","Bytom"],["Dąbrowa Miejska Centrum Handlowe","Bytom"],["Dąbrowa Miejska Hakuby","Bytom"],["Dąbrowa Miejska Leśna","Bytom"],["Dąbrowa Miejska Leśna nż","Bytom"],["Dąbrowa Miejska Węglowa nż","Bytom"],["Dąbrowa Miejska nż","Bytom"],["Górniki Gombrowicza","Bytom"],["Górniki Gospoda","Bytom"],["Górniki Ptakowicka","Bytom"],["Górniki Pętla","Bytom"],["Karb","Bytom"],["Karb Celna nż","Bytom"],["Karb Falista","Bytom"],["Karb Kopalnia","Bytom"],["Karb Worpie","Bytom"],["Karb Łanowa","Bytom"],["Kolonia Zgorzelec","Bytom"],["Kolonia Zygmunt","Bytom"],["Miechowice Bławatkowa","Bytom"],["Miechowice Dom Pomocy nż","Bytom"],["Miechowice Dzierżonia","Bytom"],["Miechowice Francuska","Bytom"],["Miechowice Kopalnia","Bytom"],["Miechowice Lidl","Bytom"],["Miechowice Ośrodek Zdrowia nż","Bytom"],["Miechowice Park Tiele-Wincklerów","Bytom"],["Miechowice Plac Szpitalny","Bytom"],["Miechowice Plac Słoneczny","Bytom"],["Miechowice Plejada","Bytom"],["Miechowice Pętla","Bytom"],["Miechowice Reptowska","Bytom"],["Miechowice Warszawska","Bytom"],["Miechowice Zjednoczenia","Bytom"],["Osiedle Ziętka Hlonda nż","Bytom"],["Osiedle Ziętka Szymały","Bytom"],["Rozbark Obwodnica","Bytom"],["Rozbark Park Przemysłowy nż","Bytom"],["Rozbark Siemianowicka","Bytom"],["Rozbark Zakłady Orzeł Biały nż","Bytom"],["Stolarzowice Boya-Żeleńskiego nż","Bytom"],["Stolarzowice Kościuszki","Bytom"],["Stolarzowice Kościół","Bytom"],["Stolarzowice Plac Jana","Bytom"],["Stolarzowice Poczta","Bytom"],["Stolarzowice Rokitnicka","Bytom"],["Stolarzowice Suchogórska nż","Bytom"],["Stroszek Narutowicza","Bytom"],["Stroszek Osiedle","Bytom"],["Stroszek Park Handlowy nż","Bytom"],["Stroszek Plac Żeromskiego","Bytom"],["Stroszek Poczta","Bytom"],["Stroszek Targowisko","Bytom"],["Stroszek Tysiąclecia","Bytom"],["Stroszek Wojciechowskiego","Bytom"],["Stroszek Węzeł Przesiadkowy","Bytom"],["Stroszek Zajezdnia","Bytom"],["Sucha Góra Blachówka","Bytom"],["Sucha Góra Dolomity nż","Bytom"],["Sucha Góra Poczta","Bytom"],["Szombierki Elektrociepłownia","Bytom"],["Szombierki Frycza-Modrzewskiego","Bytom"],["Szombierki Godulska","Bytom"],["Szombierki Kościół","Bytom"],["Szombierki Młyn nż","Bytom"],["Szombierki Orzegowska","Bytom"],["Szombierki Osiedle","Bytom"],["Szombierki Ratusz","Bytom"],["Szombierki Szyb Krystyna","Bytom"],["Szombierki Wyzwolenia","Bytom"],["Łagiewniki Adamka","Bytom"],["Łagiewniki Boisko","Bytom"],["Łagiewniki Chorzowska","Bytom"],["Łagiewniki Cmentarz","Bytom"],["Łagiewniki Cmentarz nż","Bytom"],["Łagiewniki Fabryczna","Bytom"],["Łagiewniki Gojny nż","Bytom"],["Łagiewniki Krzyżowa","Bytom"],["Łagiewniki Ostatnia nż","Bytom"],["Łagiewniki Różana nż","Bytom"],["Łagiewniki Szyby Rycerskie nż","Bytom"],["Łagiewniki Targowisko","Bytom"],["Łagiewniki Zajezdnia","Bytom"],["Bobrowniki Śląskie","Tarnowskie Góry"],["Bobrowniki Śląskie Bolesława Śmiałego","Tarnowskie Góry"],["Bobrowniki Śląskie Pawilon Handlowy","Tarnowskie Góry"],["Bobrowniki Śląskie Poczta","Tarnowskie Góry"],["Bobrowniki Śląskie Radzionkowska","Tarnowskie Góry"],["Bobrowniki Śląskie Sikorskiego","Tarnowskie Góry"],["Lasowice","Tarnowskie Góry"],["Lasowice Andersa","Tarnowskie Góry"],["Lasowice Częstochowska","Tarnowskie Góry"],["Lasowice Leśna","Tarnowskie Góry"],["Lasowice Osiedle","Tarnowskie Góry"],["Lasowice Osiedle Rozpłochowskiej","Tarnowskie Góry"],["Lasowice Strzelnica nż","Tarnowskie Góry"],["Lasowice Zalew nż","Tarnowskie Góry"],["Opatowice Pastuszki","Tarnowskie Góry"],["Opatowice Wiejska","Tarnowskie Góry"],["Opatowice Wiśniowa nż","Tarnowskie Góry"],["Osada Jana","Tarnowskie Góry"],["Osada Jana Chopina","Tarnowskie Góry"],["Osada Jana Kopernika","Tarnowskie Góry"],["Osada Jana Młodości","Tarnowskie Góry"],["Osada Jana Pawilon","Tarnowskie Góry"],["Osada Jana Słoneczników nż","Tarnowskie Góry"],["Pniowiec Dom Nauczyciela","Tarnowskie Góry"],["Pniowiec Gospoda","Tarnowskie Góry"],["Pniowiec Pętla","Tarnowskie Góry"],["Pniowiec Zalew nż","Tarnowskie Góry"],["Puferki","Tarnowskie Góry"],["Repecko","Tarnowskie Góry"],["Repty Śląskie Boisko","Tarnowskie Góry"],["Repty Śląskie Długa","Tarnowskie Góry"],["Repty Śląskie Jaworowa nż","Tarnowskie Góry"],["Repty Śląskie Piekarnia","Tarnowskie Góry"],["Repty Śląskie Rezerwat Segiet","Tarnowskie Góry"],["Repty Śląskie Skowronków","Tarnowskie Góry"],["Repty Śląskie Sztolnia","Tarnowskie Góry"],["Repty Śląskie Waliski nż","Tarnowskie Góry"],["Repty Śląskie Witosa","Tarnowskie Góry"],["Rybna","Tarnowskie Góry"],["Rybna Lotników","Tarnowskie Góry"],["Rybna Pałac","Tarnowskie Góry"],["Rybna Posesja 68 nż","Tarnowskie Góry"],["Rybna Przepompownia nż","Tarnowskie Góry"],["Rybna Starowapienna","Tarnowskie Góry"],["Rybna Szkoła","Tarnowskie Góry"],["Rybna Tołstoja","Tarnowskie Góry"],["Sowice Cmentarz nż","Tarnowskie Góry"],["Sowice Czarna Huta","Tarnowskie Góry"],["Sowice Elektrocarbon","Tarnowskie Góry"],["Sowice Słowackiego","Tarnowskie Góry"],["Stare Tarnowice Francuska","Tarnowskie Góry"],["Stare Tarnowice GCR","Tarnowskie Góry"],["Stare Tarnowice Janasa","Tarnowskie Góry"],["Stare Tarnowice Kościół Św. Marcina","Tarnowskie Góry"],["Stare Tarnowice Litewska","Tarnowskie Góry"],["Stare Tarnowice Opatowicka nż","Tarnowskie Góry"],["Stare Tarnowice Osiedle Przyjaźń","Tarnowskie Góry"],["Stare Tarnowice Pomorska","Tarnowskie Góry"],["Stare Tarnowice Pętla","Tarnowskie Góry"],["Stare Tarnowice Sielanka","Tarnowskie Góry"],["Stare Tarnowice Staw Cegielnia","Tarnowskie Góry"],["Stare Tarnowice Szpital","Tarnowskie Góry"],["Strzybnica Chemet","Tarnowskie Góry"],["Strzybnica Ferma nż","Tarnowskie Góry"],["Strzybnica Grzybowa","Tarnowskie Góry"],["Strzybnica Kościelna","Tarnowskie Góry"],["Strzybnica Kościół","Tarnowskie Góry"],["Strzybnica Ogrodnictwo nż","Tarnowskie Góry"],["Strzybnica Osiedle nż","Tarnowskie Góry"],["Strzybnica Park Hutnika","Tarnowskie Góry"],["Strzybnica Poczta nż","Tarnowskie Góry"],["Strzybnica Szkoła","Tarnowskie Góry"],["Strzybnica Zametowska","Tarnowskie Góry"],["Strzybnica Zawiszy","Tarnowskie Góry"],["Tarnowskie Góry Bytomska","Tarnowskie Góry"],["Tarnowskie Góry Castorama","Tarnowskie Góry"],["Tarnowskie Góry Dworzec","Tarnowskie Góry"],["Tarnowskie Góry Gliwicka","Tarnowskie Góry"],["Tarnowskie Góry Gruzełki","Tarnowskie Góry"],["Tarnowskie Góry Hala Sportowa","Tarnowskie Góry"],["Tarnowskie Góry Kaufland","Tarnowskie Góry"],["Tarnowskie Góry Klonowa","Tarnowskie Góry"],["Tarnowskie Góry Kolonia Staszica","Tarnowskie Góry"],["Tarnowskie Góry Kopalnia Zabytkowa","Tarnowskie Góry"],["Tarnowskie Góry Korczaka","Tarnowskie Góry"],["Tarnowskie Góry Kościuszki","Tarnowskie Góry"],["Tarnowskie Góry Krótka","Tarnowskie Góry"],["Tarnowskie Góry Księdza Siwca","Tarnowskie Góry"],["Tarnowskie Góry Mickiewicza","Tarnowskie Góry"],["Tarnowskie Góry Opolska","Tarnowskie Góry"],["Tarnowskie Góry Osiedle Fazos","Tarnowskie Góry"],["Tarnowskie Góry Park Wodny","Tarnowskie Góry"],["Tarnowskie Góry Plac Zembali","Tarnowskie Góry"],["Tarnowskie Góry Powstańców Śląskich","Tarnowskie Góry"],["Tarnowskie Góry Sienkiewicza","Tarnowskie Góry"],["Tarnowskie Góry Stara","Tarnowskie Góry"],["Tarnowskie Góry Szyb Staszic","Tarnowskie Góry"],["Tarnowskie Góry Torowa","Tarnowskie Góry"],["Tarnowskie Góry Towarowa","Tarnowskie Góry"],["Tarnowskie Góry Wyszyńskiego","Tarnowskie Góry"],["Tarnowskie Góry Łowiecka","Tarnowskie Góry"],["Nakło Śląskie","Nakło Śląskie (gm. Świerklaniec)"],["Nakło Śląskie Pałac","Nakło Śląskie (gm. Świerklaniec)"],["Bańgów Kościół","Siemianowice Śląskie"],["Bańgów Krupanka","Siemianowice Śląskie"],["Bańgów Przychodnia nż","Siemianowice Śląskie"],["Bańgów Strefa","Siemianowice Śląskie"],["Bańgów Strefa Zakłady","Siemianowice Śląskie"],["Bańgów Zachodnia","Siemianowice Śląskie"],["Bańgów Zwycięstwa nż","Siemianowice Śląskie"],["Bytków Centrum Kultury","Siemianowice Śląskie"],["Bytków Kapicy","Siemianowice Śląskie"],["Bytków Kościół","Siemianowice Śląskie"],["Bytków Osiedle Chemik","Siemianowice Śląskie"],["Bytków Osiedle Młodych","Siemianowice Śląskie"],["Bytków Watoły","Siemianowice Śląskie"],["Michałkowice Budryka","Siemianowice Śląskie"],["Michałkowice Bytomska","Siemianowice Śląskie"],["Michałkowice Bytomska Ogródki nż","Siemianowice Śląskie"],["Michałkowice Domina nż","Siemianowice Śląskie"],["Michałkowice Kościelna","Siemianowice Śląskie"],["Michałkowice Kościół","Siemianowice Śląskie"],["Michałkowice Maciejkowicka nż","Siemianowice Śląskie"],["Michałkowice Park Górnik","Siemianowice Śląskie"],["Michałkowice Plac 11 Listopada","Siemianowice Śląskie"],["Michałkowice Tarnogórska nż","Siemianowice Śląskie"],["Michałkowice Towarowa nż","Siemianowice Śląskie"],["Michałkowice Urząd Miasta","Siemianowice Śląskie"],["Michałkowice Wyzwolenia","Siemianowice Śląskie"],["Osiedle Tuwima Grabowa","Siemianowice Śląskie"],["Osiedle Tuwima Lipowa","Siemianowice Śląskie"],["Osiedle Tuwima Poradnia","Siemianowice Śląskie"],["Przełajka Brynicka","Siemianowice Śląskie"],["Przełajka Bukowa","Siemianowice Śląskie"],["Przełajka Kościół","Siemianowice Śląskie"],["Przełajka Pętla","Siemianowice Śląskie"],["Pszczelnik Park","Siemianowice Śląskie"],["Pszczelnik Stara Szosa nż","Siemianowice Śląskie"],["Pszczelnik Szkoła","Siemianowice Śląskie"],["Siemianowice Budowlana 6-8 nż","Siemianowice Śląskie"],["Siemianowice Budowlana Końcowy","Siemianowice Śląskie"],["Siemianowice Budowlana nż","Siemianowice Śląskie"],["Siemianowice Chemiczna 14 nż","Siemianowice Śląskie"],["Siemianowice Chemiczna 1A nż","Siemianowice Śląskie"],["Siemianowice Chemiczna nż","Siemianowice Śląskie"],["Siemianowice Fabryczna","Siemianowice Śląskie"],["Siemianowice Fabryczna Zakłady nż","Siemianowice Śląskie"],["Siemianowice Głowackiego nż","Siemianowice Śląskie"],["Siemianowice Hutnicza nż","Siemianowice Śląskie"],["Siemianowice Kolonia Wojewódzka nż","Siemianowice Śląskie"],["Siemianowice Konopnickiej nż","Siemianowice Śląskie"],["Siemianowice Kopalniana","Siemianowice Śląskie"],["Siemianowice Korfantego","Siemianowice Śląskie"],["Siemianowice Kościół","Siemianowice Śląskie"],["Siemianowice Liceum Katolickie","Siemianowice Śląskie"],["Siemianowice Michałkowicka","Siemianowice Śląskie"],["Siemianowice Mijanka","Siemianowice Śląskie"],["Siemianowice Mysłowicka nż","Siemianowice Śląskie"],["Siemianowice Nowy Świat","Siemianowice Śląskie"],["Siemianowice Plac Skargi","Siemianowice Śląskie"],["Siemianowice Plebiscytowa nż","Siemianowice Śląskie"],["Siemianowice Powstańców","Siemianowice Śląskie"],["Siemianowice Powstańców Pętla","Siemianowice Śląskie"],["Siemianowice Pszczelnicza","Siemianowice Śląskie"],["Siemianowice Rynek","Siemianowice Śląskie"],["Siemianowice Stalmacha nż","Siemianowice Śląskie"],["Siemianowice Strzelnica nż","Siemianowice Śląskie"],["Siemianowice Szpital","Siemianowice Śląskie"],["Siemianowice Urząd Skarbowy nż","Siemianowice Śląskie"],["Siemianowice Śląska","Siemianowice Śląskie"],["Węzłowiec Centrum Handlowe","Siemianowice Śląskie"],["Węzłowiec Jagiełły","Siemianowice Śląskie"],["Węzłowiec Pętla","Siemianowice Śląskie"],["Chorzów AKS","Chorzów"],["Chorzów Amelung","Chorzów"],["Chorzów Batory 16 Lipca","Chorzów"],["Chorzów Batory Czempiela","Chorzów"],["Chorzów Batory Dworzec PKP","Chorzów"],["Chorzów Batory Farna","Chorzów"],["Chorzów Batory Graniczna","Chorzów"],["Chorzów Batory Hotel","Chorzów"],["Chorzów Batory Kaliny","Chorzów"],["Chorzów Batory Klonowa","Chorzów"],["Chorzów Batory Kollmanna","Chorzów"],["Chorzów Batory Kościół","Chorzów"],["Chorzów Batory Niedźwiedziniec Cmentarz","Chorzów"],["Chorzów Batory Odrzańska","Chorzów"],["Chorzów Batory Osiedle","Chorzów"],["Chorzów Batory Park Logistyczny","Chorzów"],["Chorzów Batory Piekarska","Chorzów"],["Chorzów Batory Plac Nowary","Chorzów"],["Chorzów Batory Pętla","Chorzów"],["Chorzów Batory Rondo Gębały","Chorzów"],["Chorzów Batory Szyb Kleofas nż","Chorzów"],["Chorzów Batory Urząd Skarbowy","Chorzów"],["Chorzów Batory Zajezdnia","Chorzów"],["Chorzów Bałtycka","Chorzów"],["Chorzów Boczna","Chorzów"],["Chorzów Centrum Edukacji","Chorzów"],["Chorzów Cmentarz","Chorzów"],["Chorzów Dom Działkowca","Chorzów"],["Chorzów Dworcowa","Chorzów"],["Chorzów Dąbrowskiego","Chorzów"],["Chorzów Filarowa","Chorzów"],["Chorzów Floriańska","Chorzów"],["Chorzów Gwarecka","Chorzów"],["Chorzów Hajducka","Chorzów"],["Chorzów Hala Sportowa","Chorzów"],["Chorzów Kościół św. Jadwigi","Chorzów"],["Chorzów Krzyżowa","Chorzów"],["Chorzów Liceum Katolickie","Chorzów"],["Chorzów Lompy","Chorzów"],["Chorzów Mariańska","Chorzów"],["Chorzów Miarki","Chorzów"],["Chorzów Miasto PKP","Chorzów"],["Chorzów Muzeum Hutnictwa","Chorzów"],["Chorzów Młodzieżowa","Chorzów"],["Chorzów Nomiarki","Chorzów"],["Chorzów Nowa","Chorzów"],["Chorzów Omańkowskiej","Chorzów"],["Chorzów Opolska","Chorzów"],["Chorzów Oswaldów","Chorzów"],["Chorzów Pałac Ślubów","Chorzów"],["Chorzów Pokoju","Chorzów"],["Chorzów Polna","Chorzów"],["Chorzów Powstańców Kościół Św. Jadwigi","Chorzów"],["Chorzów Powstańców Szkoła","Chorzów"],["Chorzów Raciborska","Chorzów"],["Chorzów Racławicka","Chorzów"],["Chorzów Racławicka OPS","Chorzów"],["Chorzów Rynek","Chorzów"],["Chorzów Składowa","Chorzów"],["Chorzów Sobieskiego","Chorzów"],["Chorzów Stabika","Chorzów"],["Chorzów Stadion Śląski","Chorzów"],["Chorzów Stary Bożogrobców","Chorzów"],["Chorzów Stary Dom Pomocy","Chorzów"],["Chorzów Stary Dworzec PKP","Chorzów"],["Chorzów Stary Kościół nż","Chorzów"],["Chorzów Stary Plac Jana","Chorzów"],["Chorzów Stary Plac Piastowski","Chorzów"],["Chorzów Stary Szyb Prezydent","Chorzów"],["Chorzów Stary Wiejska","Chorzów"],["Chorzów Stary Węzłowiec","Chorzów"],["Chorzów Stary Zakłady Azotowe","Chorzów"],["Chorzów Styczyńskiego","Chorzów"],["Chorzów Szarlociniec","Chorzów"],["Chorzów Szkoła 13","Chorzów"],["Chorzów Szkoła 38","Chorzów"],["Chorzów Szkoła Niewidomych","Chorzów"],["Chorzów Szpital Miejski","Chorzów"],["Chorzów Targowisko","Chorzów"],["Chorzów Teatr Rozrywki","Chorzów"],["Chorzów Truchana Szpital","Chorzów"],["Chorzów Uniwersytet PKP","Chorzów"],["Chorzów Wodociągi","Chorzów"],["Chorzów Wojskowe Centrum Rekrutacji","Chorzów"],["Chorzów ZUS","Chorzów"],["Chorzów Zjednoczenia","Chorzów"],["Chorzów Łagiewnicka","Chorzów"],["Chorzów Żeromskiego","Chorzów"],["Klimzowiec Gałeczki","Chorzów"],["Klimzowiec Kościół nż","Chorzów"],["Klimzowiec Racławicka","Chorzów"],["Klimzowiec Wojska Polskiego","Chorzów"],["Maciejkowice Dwór","Chorzów"],["Maciejkowice Granica","Chorzów"],["Maciejkowice Kluczborska","Chorzów"],["Maciejkowice Michałkowicka","Chorzów"],["Maciejkowice Spółdzielnia","Chorzów"],["Maciejkowice Szyb Zygmunt","Chorzów"],["Bojków Auchan","Gliwice"],["Bojków Dolny","Gliwice"],["Bojków Dolny Skrzyżowanie","Gliwice"],["Bojków Kościół","Gliwice"],["Bojków Kwiatów Polnych nż","Gliwice"],["Bojków Piekarnia","Gliwice"],["Bojków Rybnicka nż","Gliwice"],["Bojków Skrzyżowanie","Gliwice"],["Bojków Straż Pożarna","Gliwice"],["Bojków Szyb nż","Gliwice"],["Bojków Żeńców nż","Gliwice"],["Brzezinka Centrum Logistyczne nż","Gliwice"],["Brzezinka Droga do Łabęd nż","Gliwice"],["Brzezinka Gaudiego nż","Gliwice"],["Brzezinka Gutenberga nż","Gliwice"],["Brzezinka Kielecka nż","Gliwice"],["Brzezinka Lubelska nż","Gliwice"],["Brzezinka Nobla","Gliwice"],["Brzezinka Osiedle","Gliwice"],["Brzezinka Przemyska","Gliwice"],["Brzezinka Tulipan Park","Gliwice"],["Brzezinka Wałbrzyska","Gliwice"],["Brzezinka Wyczółkowskiego","Gliwice"],["Brzezinka Wyczółkowskiego Rondo nż","Gliwice"],["Czechowice Borówkowa nż","Gliwice"],["Czechowice Grzybowa nż","Gliwice"],["Czechowice Jagodowa nż","Gliwice"],["Czechowice Kolejowa nż","Gliwice"],["Czechowice Kąpielisko nż","Gliwice"],["Czechowice Skrzyżowanie","Gliwice"],["Czechowice Strażacka nż","Gliwice"],["Czechowice Żeglarska","Gliwice"],["Gliwice Agrestowa nż","Gliwice"],["Gliwice Akacjowa","Gliwice"],["Gliwice Aleja Majowa","Gliwice"],["Gliwice Arena Widowiskowo-Sportowa","Gliwice"],["Gliwice Berbeckiego","Gliwice"],["Gliwice Bojkowska SSE","Gliwice"],["Gliwice Cecylia","Gliwice"],["Gliwice Centrum Handlowe","Gliwice"],["Gliwice Centrum Logistyki","Gliwice"],["Gliwice Centrum Onkologii","Gliwice"],["Gliwice Centrum Przesiadkowe","Gliwice"],["Gliwice Cmentarz Centralny","Gliwice"],["Gliwice Cmentarz Lipowy","Gliwice"],["Gliwice Częstochowska","Gliwice"],["Gliwice Dworcowa","Gliwice"],["Gliwice Dworska","Gliwice"],["Gliwice Dworzec","Gliwice"],["Gliwice Dąbrowskiego","Gliwice"],["Gliwice Edisona nż","Gliwice"],["Gliwice Estakada Heweliusza nż","Gliwice"],["Gliwice Europa Centralna","Gliwice"],["Gliwice Franciszkańska","Gliwice"],["Gliwice Grottgera","Gliwice"],["Gliwice Górna","Gliwice"],["Gliwice Górnych Wałów","Gliwice"],["Gliwice Góry Chełmskiej","Gliwice"],["Gliwice Hutnicza","Gliwice"],["Gliwice Jacka nż","Gliwice"],["Gliwice Jagiellońska","Gliwice"],["Gliwice Jasnogórska","Gliwice"],["Gliwice Kochanowskiego","Gliwice"],["Gliwice Komag","Gliwice"],["Gliwice Kopalniana","Gliwice"],["Gliwice Kościuszki","Gliwice"],["Gliwice Królewskiej Tamy Rondo","Gliwice"],["Gliwice Królewskiej Tamy nż","Gliwice"],["Gliwice Kujawska","Gliwice"],["Gliwice Leszczynowa","Gliwice"],["Gliwice Lindego","Gliwice"],["Gliwice Lipowa","Gliwice"],["Gliwice Mastalerza","Gliwice"],["Gliwice Michałowskiego","Gliwice"],["Gliwice Mikołowska","Gliwice"],["Gliwice Nowy Świat","Gliwice"],["Gliwice Odlewników","Gliwice"],["Gliwice Okrężna","Gliwice"],["Gliwice Opolska","Gliwice"],["Gliwice Piwna","Gliwice"],["Gliwice Plac Piastów","Gliwice"],["Gliwice Plac Piłsudskiego","Gliwice"],["Gliwice Politechnika","Gliwice"],["Gliwice Port","Gliwice"],["Gliwice Puszkina","Gliwice"],["Gliwice Płażyńskiego nż","Gliwice"],["Gliwice Radiostacja","Gliwice"],["Gliwice Robotnicza","Gliwice"],["Gliwice Rogera","Gliwice"],["Gliwice Rybnicka","Gliwice"],["Gliwice Sobieskiego","Gliwice"],["Gliwice Sobieskiego Szpital","Gliwice"],["Gliwice Sowińskiego","Gliwice"],["Gliwice Sportowa","Gliwice"],["Gliwice Strzody","Gliwice"],["Gliwice Styczyńskiego","Gliwice"],["Gliwice Szpital Wielospecjalistyczny","Gliwice"],["Gliwice Sąd Okręgowy","Gliwice"],["Gliwice Słowackiego","Gliwice"],["Gliwice Targowisko","Gliwice"],["Gliwice Tarnogórska","Gliwice"],["Gliwice Teatr","Gliwice"],["Gliwice Toszecka","Gliwice"],["Gliwice Towarowa nż","Gliwice"],["Gliwice Tężnia nż","Gliwice"],["Gliwice Uszczyka","Gliwice"],["Gliwice Warszawska","Gliwice"],["Gliwice Warszawska Komisariat","Gliwice"],["Gliwice Wyspiańskiego","Gliwice"],["Gliwice Zabrska","Gliwice"],["Gliwice Zajezdnia","Gliwice"],["Gliwice Zakład Energetyczny","Gliwice"],["Gliwice Zakład Opla","Gliwice"],["Gliwice Zamenhofa","Gliwice"],["Gliwice Zwycięstwa","Gliwice"],["Gliwice błog. Czesława","Gliwice"],["Gliwice Łużycka","Gliwice"],["Gliwice Śliwki","Gliwice"],["Gliwice Świętojańska","Gliwice"],["Gliwice Żurawia","Gliwice"],["Ligota Zabrska Błonie nż","Gliwice"],["Ligota Zabrska Dolna","Gliwice"],["Ligota Zabrska Giełda nż","Gliwice"],["Ligota Zabrska Kopalnia","Gliwice"],["Ligota Zabrska Okrężna SSE nż","Gliwice"],["Ligota Zabrska Panewnicka nż","Gliwice"],["Maciejów Knurowska","Gliwice"],["Obrońców Pokoju Jałowcowa","Gliwice"],["Obrońców Pokoju Lisia nż","Gliwice"],["Obrońców Pokoju Paderewskiego","Gliwice"],["Obrońców Pokoju Wiśniowa","Gliwice"],["Osiedle Kopernika","Gliwice"],["Osiedle Kopernika Andromedy","Gliwice"],["Osiedle Kopernika Dworzec Międzynarodowy nż","Gliwice"],["Osiedle Kopernika Kąpielisko","Gliwice"],["Osiedle Kopernika Myśliwska","Gliwice"],["Osiedle Kopernika Ogródki Działkowe nż","Gliwice"],["Osiedle Kopernika Oriona","Gliwice"],["Osiedle Kopernika Perseusza","Gliwice"],["Osiedle Kopernika Pętla","Gliwice"],["Osiedle Kopernika Saturna","Gliwice"],["Osiedle Obrońców Pokoju","Gliwice"],["Osiedle Waryńskiego Granitowa","Gliwice"],["Osiedle Waryńskiego Pętla","Gliwice"],["Osiedle Wojska Polskiego Czwartaków","Gliwice"],["Osiedle Wojska Polskiego Kozielska","Gliwice"],["Osiedle Wojska Polskiego Ordona","Gliwice"],["Osiedle Wojska Polskiego Szkoła","Gliwice"],["Ostropa Cegielnia","Gliwice"],["Ostropa Kolonia Leśna nż","Gliwice"],["Ostropa Kościół","Gliwice"],["Ostropa Poczta","Gliwice"],["Ostropa Skrzyżowanie nż","Gliwice"],["Ostropa Wieża Ciśnień","Gliwice"],["Przyszówka Kaplica","Gliwice"],["Przyszówka Leśniczówka nż","Gliwice"],["Przyszówka Osiedle Literatów","Gliwice"],["Przyszówka Ossolińskich","Gliwice"],["Przyszówka Skrzyżowanie nż","Gliwice"],["Przyszówka Zygmuntowska nż","Gliwice"],["Sikornik Osiedle","Gliwice"],["Sikornik Wilgi","Gliwice"],["Sikornik Zimorodka","Gliwice"],["Sośnica Bema","Gliwice"],["Sośnica Cmentarz","Gliwice"],["Sośnica Drzymały","Gliwice"],["Sośnica Jedności","Gliwice"],["Sośnica Kościół","Gliwice"],["Sośnica Michała","Gliwice"],["Sośnica Most","Gliwice"],["Sośnica Odrowążów","Gliwice"],["Sośnica Osiedle Żeromskiego","Gliwice"],["Sośnica Plac Mariacki","Gliwice"],["Sośnica Reymonta","Gliwice"],["Sośnica Wielicka","Gliwice"],["Sośnica Wiślana","Gliwice"],["Sośnica Zespół Szkół","Gliwice"],["Stare Gliwice Chemiczna","Gliwice"],["Stare Gliwice Kozielska nż","Gliwice"],["Stare Gliwice Ogródki Działkowe nż","Gliwice"],["Stare Gliwice Wiejska","Gliwice"],["Stare Gliwice Łabędzka nż","Gliwice"],["Stare Łabędy Eiffela nż","Gliwice"],["Stare Łabędy Einsteina","Gliwice"],["Stare Łabędy ROCA","Gliwice"],["Stare Łabędy SSE","Gliwice"],["Trynek Asnyka","Gliwice"],["Trynek Autostrada nż","Gliwice"],["Trynek Bardowskiego","Gliwice"],["Trynek Cichociemnych","Gliwice"],["Trynek Kilińskiego","Gliwice"],["Trynek Lotników","Gliwice"],["Trynek Nowe Gliwice","Gliwice"],["Trynek Ogródki Działkowe nż","Gliwice"],["Trynek Okrężna SSE nż","Gliwice"],["Trynek Toruńska","Gliwice"],["Trynek Żwirki i Wigury","Gliwice"],["Wilcze Gardło Ceramików nż","Gliwice"],["Wilcze Gardło Pętla","Gliwice"],["Wójtowa Wieś","Gliwice"],["Wójtowa Wieś Dolnej Wsi","Gliwice"],["Wójtowa Wieś Wójtowska","Gliwice"],["Łabędy Dworzec PKP I","Gliwice"],["Łabędy Huta","Gliwice"],["Łabędy Komisariat Policji","Gliwice"],["Łabędy Magazyny nż","Gliwice"],["Łabędy Narutowicza","Gliwice"],["Łabędy Niepaszycka","Gliwice"],["Łabędy Ogródki Działkowe nż","Gliwice"],["Łabędy Olimpijska nż","Gliwice"],["Łabędy Osiedle","Gliwice"],["Łabędy Oświęcimska nż","Gliwice"],["Łabędy Partyzantów","Gliwice"],["Łabędy Poczta","Gliwice"],["Łabędy Rynek","Gliwice"],["Łabędy Starogliwicka nż","Gliwice"],["Łabędy Staromiejska Kościół nż","Gliwice"],["Łabędy Strzelców Bytomskich","Gliwice"],["Żerniki Chałubińskiego","Gliwice"],["Żerniki Elsnera","Gliwice"],["Żerniki Kilara nż","Gliwice"],["Żerniki Olszewskiego","Gliwice"],["Żerniki Osiedle","Gliwice"],["Żerniki Rogozińskiego","Gliwice"],["Żerniki Szymanowskiego","Gliwice"],["Żerniki Łowicka nż","Gliwice"],["Katowice Dworzec","Katowice"],["Katowice Plac Wolności","Katowice"],["Katowice Sądowa","Katowice"],["Katowice Sokolska","Katowice"],["Katowice Chorzowska","Katowice"],["Koszutka GIG","Katowice"],["Koszutka Słoneczna","Katowice"],["Koszutka Morcinka","Katowice"],["Wełnowiec Poczta","Katowice"],["Wełnowiec Gnieźnieńska","Katowice"],["Wełnowiec Plac Alfreda","Katowice"],["Zawodzie Centrum Przesiadkowe","Katowice"],["Zawodzie Zajezdnia","Katowice"],["Szopienice Bednorza","Katowice"],["Szopienice Kościół","Katowice"],["Szopienice Wodociągi","Katowice"],["Szopienice Roździeńska nż","Katowice"],["Burowiec","Katowice"],["Burowiec Szkoła","Katowice"],["Dąbrówka Mała Kościół","Katowice"],["Dąbrówka Mała Pod Młynem","Katowice"],["Dąbrówka Mała Spółdzielnia nż","Katowice"],["Dąbrówka Mała Żwirowa nż","Katowice"],["Załęże Dwór","Katowice"],["Bytom (stacja KŚ)","kolej"],["Tarnowskie Góry (stacja KŚ)","kolej"],["Nakło Śląskie (stacja KŚ)","kolej"],["Chorzów Batory (stacja KŚ)","kolej"],["Chorzów Miasto (stacja KŚ)","kolej"],["Chorzów Stary (stacja KŚ)","kolej"],["Chorzów Uniwersytet (stacja KŚ)","kolej"],["Katowice (stacja KŚ)","kolej"],["Katowice Ligota (stacja KŚ)","kolej"],["Katowice Brynów (stacja KŚ)","kolej"],["Katowice Zawodzie (stacja KŚ)","kolej"],["Katowice Szopienice Południowe (stacja KŚ)","kolej"],["Katowice Piotrowice (stacja KŚ)","kolej"],["Katowice Podlesie (stacja KŚ)","kolej"],["Gliwice (stacja KŚ)","kolej"],["Gliwice Łabędy (stacja KŚ)","kolej"]];
+const SN2=STOPLIST.map(([n,c])=>[n,c,norm(n+' '+c)]);
+function suggest(q){const t=norm(q).split(' ').filter(Boolean);if(!t.length)return[];const r=[];
+ for(const x of SN2){if(t.every(w=>x[2].includes(w))){const st=norm(x[0]).startsWith(t[0])?0:1;r.push([st,x])}}
+ return r.sort((a,b)=>a[0]-b[0]||a[1][0].localeCompare(b[1][0],'pl')).slice(0,10).map(y=>y[1])}
+const hl=(n,q)=>{let h=esc(n);norm(q).split(' ').filter(Boolean).forEach(w=>{const i=norm(n).indexOf(w);if(i>=0){const raw=n.slice(i,i+w.length);h=h.replace(esc(raw),'<mark>'+esc(raw)+'</mark>')}});return h};
+function wireAC(inp){const box=inp.parentElement.querySelector('.sug');let items=[],sel=-1;
+ const close=()=>{box.classList.remove('on');inp.setAttribute('aria-expanded','false');sel=-1};
+ const pick=i=>{const v=items[i][0].replace(' (stacja KŚ)','');inp.value=v;close();
+  if(inp.id==='aFrom'){S.af=v;$('#aTo').focus()}else{S.at=v;$('#any').requestSubmit?$('#any').requestSubmit():$('#any').dispatchEvent(new Event('submit',{cancelable:true}))}};
+ const show=()=>{items=suggest(inp.value);if(!items.length){close();return}
+  box.innerHTML=items.map((x,i)=>`<li role="option" data-i="${i}" class="${x[1]==='kolej'?'k':''}" aria-selected="${i===sel}"><span>${hl(x[0],inp.value)}</span><small>${esc(x[1]==='kolej'?'Koleje Śląskie':x[1])}</small></li>`).join('');
+  box.classList.add('on');inp.setAttribute('aria-expanded','true')};
+ inp.addEventListener('input',()=>{sel=-1;show()});inp.addEventListener('focus',()=>{if(inp.value)show()});
+ inp.addEventListener('blur',()=>setTimeout(close,150));
+ inp.addEventListener('keydown',e=>{if(!box.classList.contains('on'))return;
+  if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);show();e.preventDefault()}
+  else if(e.key==='Enter'&&sel>=0){pick(sel);e.preventDefault()}else if(e.key==='Escape')close()});
+ box.addEventListener('mousedown',e=>e.preventDefault());
+ box.addEventListener('click',e=>{e.preventDefault();const li=e.target.closest('li');if(li)pick(+li.dataset.i)})}
+wireAC($('#aFrom'));wireAC($('#aTo'));
+$('#any').addEventListener('submit',e=>{e.preventDefault();S.af=$('#aFrom').value.trim();S.at=$('#aTo').value.trim();
+ if(S.af&&S.at){S.rec=[[S.af,S.at],...S.rec.filter(([x,y])=>!(x===S.af&&y===S.at))].slice(0,6)}save();render();try{document.activeElement.blur()}catch(_){}});
+$('#aSwap').onclick=()=>{const f=$('#aFrom').value;$('#aFrom').value=$('#aTo').value;$('#aTo').value=f;S.af=$('#aFrom').value.trim();S.at=$('#aTo').value.trim();save();render()};
+$('#other').addEventListener('click',e=>{const c=e.target.closest('[data-corr]');if(c){S.dir=c.dataset.corr;save();render();return}
+ const q=e.target.closest('[data-rec]');if(q){[S.af,S.at]=q.dataset.rec.split('|');save();render()}});
+
+/* ---- dymek z odjazdami po dotknięciu przystanku na dowolnej mapie ---- */
+const GRP={};[[BY,BYK],['Chorzów Batory',CBP],['Chorzów Miasto',CR],['Chorzów Stary',CSP],['Katowice',KD,KS2,KPW,KMI],[TGr,TGD]].forEach(g=>g.forEach(n=>GRP[n]=g));
+function nodeDeps(n){const g=GRP[n]||[n],out=[],seen=new Set();
+ for(const tr of tripsFor(S.day)){for(let i=0;i<tr.st.length-1;i++){const[s0,t,e]=tr.st[i];if(!g.includes(s0)||t<S.t)continue;
+   const rest=tr.st.slice(i+1).map(x=>x[0]);const dir=rest.some(x=>x===BY||x===BYK)?'b':rest.some(x=>x===RY||x===SL||x===SK)?'s':'o';
+   const end=tr.st[tr.st.length-1],k=tr.line+'|'+t+'|'+s0+'|'+end[0];if(!seen.has(k)){seen.add(k);out.push({line:tr.line,t,est:e===2,from:s0,to:end[0],arr:end[1],ae:!!end[2],dir,dest:tr.dest})}break}}
+ return out.sort((a,b)=>a.t-b.t)}
+const RJ={'Rozbark Siemianowicka':'2642','Rozbark Obwodnica':'11206','Rozbark Zakłady Orzeł Biały':'4640','Rozbark Park Przemysłowy':'11201','Brzeziny Śl. Stare Osiedle':'4641','Brzeziny Śl. Harcerska':'347',
+ 'Michałkowice Bytomska Ogródki':'5321','Michałkowice Bytomska':'1681','Michałkowice Kościelna':'1668','Michałkowice Pl. 11 Listopada':'5318','Michałkowice Urząd Miasta':'1674','Siemianowice Michałkowicka':'2986',
+ 'Siemianowice Nowy Świat':'1894','Bytom Pogoda':'2369','Bytom Plac Sobieskiego':'2299','Bytom Strzelców Bytomskich':'2815','Siemianowice Śląska':'5151','Siemianowice Rynek':'39','Bytom Zamłynie':'3451','Szombierki Kościół':'2943','Bytom Plac Sikorskiego':'11517','Bytom Dworzec':'3566'};
+function popRoutes(n){const g=GRP[n]||[n],isB=g.includes(BY)||g.includes(BYK),isS=[RY,SL,SK].includes(n);let h='';
+ const one=(dst,lab)=>{let R;try{R=cityRoutes(g,dst,S.t,S.day,'dep')}catch(e){return''}if(!R.best)return`<h5>${lab}</h5><p class="pn">Brak połączenia w ciągu 4 godzin.</p>`;
+  const it=[[R.best,'najwcześniej na miejscu']];if(R.fast&&R.fast!==R.best)it.push([R.fast,'najszybsze']);
+  return`<h5>${lab}</h5><ul>${it.map(([c,t])=>`<li class="rt"><b class="tt">${fmt(c.s)}→${c.est?'~':''}${fmt(c.e)}</b><span>${t} · ${c.e-c.s} min · ${esc(c.legs.filter(l=>l.t!=='w').map(l=>l.line).join(' ⇄ '))}${c.x?' · przez '+esc(sh(c.via)):' · bez przesiadki'}${realEnd(c)}</span></li>`).join('')}</ul>`};
+ if(!isB)h+=one([BY,BYK],'Najlepsze do Bytomia');if(!isS)h+=one([RY,SL,SK],'Najlepsze do Siemianowic');return h}
+function popAll(n){const L=SDEP[n];if(!L)return'';const t0=S.t;
+ const rows=L.map(([ln,dest,ts])=>[ln,dest,ML(ts).filter(t=>t>=t0).slice(0,3)]).filter(r=>r[2].length);
+ return`<h5>Wszystkie linie na przystanku${S.day!=='w'?' (rozkład dnia roboczego)':''}</h5><ul>${rows.map(([ln,dest,t])=>`<li><span class="ln" style="background:${col(ln)}">${esc(ln)}</span><b class="tt">${t.map(fmt).join(' ')}</b><span>→ ${esc(sh(dest))}</span></li>`).join('')||'<li><span>brak kolejnych odjazdów</span></li>'}</ul>`}
+function showPop(mapEl,n){mapEl.querySelectorAll('.pop').forEach(x=>x.remove());const btn=[...mapEl.querySelectorAll('[data-stop]')].find(b=>b.dataset.stop===n);if(!btn)return;
+ const x=parseFloat(btn.style.left),y=parseFloat(btn.style.top),now=nowM(),today=isToday(),d=nodeDeps(n);
+ const sec=(k,lab)=>{const l=d.filter(o=>o.dir===k).slice(0,8);return l.length?`<h5>${lab}</h5><ul>${l.map(o=>{const m=o.t-now;return`<li><span class="ln" style="background:${col(o.line)}">${esc(o.line)}</span><b class="tt">${o.est?'~':''}${fmt(o.t)}</b><span>→ ${esc(sh(o.to))} ${o.ae?'~':''}${fmt(o.arr)}${o.dest&&o.dest!==o.to?' (kier. '+esc(sh(o.dest))+')':''}${today&&m>=0&&m<120?` · <em>za ${m} min</em>`:''}</span></li>`}).join('')}</ul>`:''};
+ d.forEach(o=>{if(o.dir==='o')o.dir='o:'+o.to});const ends=[...new Set(d.filter(o=>o.dir.startsWith('o:')).map(o=>o.dir))];const body=sec('b','W stronę Bytomia')+sec('s','W stronę Siemianowic')+ends.map(k=>sec(k,'W stronę: '+sh(k.slice(2)))).join('');
+ const p=document.createElement('div');p.className='pop';p.setAttribute('role','dialog');
+ p.innerHTML=`<div class="ph"><b>${esc(n)}</b><button type="button" class="px" aria-label="Zamknij">×</button></div><p class="pn">Od ${fmt(S.t)} · ${DAYN[S.day]}</p>${popRoutes(n)}${body||'<p class="pn">Brak kolejnych odjazdów z tego przystanku.</p>'}${popAll(n)}${RJ[n]?`<p class="pn" style="margin-top:8px"><a href="https://rj.transportgzm.pl/v2/rozklady/przystanek/stop/${RJ[n]}/" target="_blank" rel="noopener">Pełny rozkład przystanku – wszystkie linie ↗</a></p>`:''}`;
+ p.style.left='50%';p.style.transform='translateX(-50%)';if(y>45)p.style.bottom=(100-y+3)+'%';else p.style.top=(y+3)+'%';
+ mapEl.appendChild(p)}
+document.addEventListener('click',e=>{const px=e.target.closest('.pop .px');if(px){px.closest('.pop').remove();return}
+ if(e.target.closest('.pop'))return;
+ const b=e.target.closest('.map [data-stop]');const m=e.target.closest('.map');
+ if(m&&m.id!=='map'&&b){e.preventDefault();showPop(m,b.dataset.stop);return}
+ if(!b)document.querySelectorAll('.pop').forEach(x=>x.remove())});
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{S.dir=b.dataset.dir;S.open=null;S.mapKey=null;selStop=null;save();render()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;if(S.mode==='arr'&&S.follow){S.follow=false;S.t=nowM()+60}render()});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;S.open=null;save();render()});
+document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{S.day=b.dataset.day;render()});
+document.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{S.follow=false;S.t=Math.max(0,Math.min(1439,S.t+ +b.dataset.sh));render()});
+$('#hc').onclick=()=>{document.documentElement.classList.toggle('noctl');save();render()};
+$('#now').onclick=()=>{S.follow=true;S.mode='dep';S.day=autoDay()[0];render()};
+$('#tm').addEventListener('change',e=>{if(!e.target.value)return;S.follow=false;S.t=toM(e.target.value);render()});
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||e.target.closest('#map,#rsel,a'))return;const k=b.dataset.m;S.mapKey=k;
+ if(b.dataset.h){S.heroMap=!S.heroMap;render();return}
+ S.open=S.open===k?null:k;render();
+ if(S.open){const li=[...document.querySelectorAll('.cr')].find(x=>x.dataset.m===k);const m=li&&li.parentElement.querySelector('.rowmap');if(m){try{m.scrollIntoView({block:'nearest'})}catch(_){}}}});
+window.addEventListener('resize',()=>requestAnimationFrame(declutterAll));
+window.addEventListener('hashchange',()=>{fromHash();render()});
+if(!isToday()||nowM()>=1380||nowM()<240){S.follow=false;S.t=S.dir==='do'?toM('06:00'):toM('15:00')}
+/* ---- opóźnienia na żywo (SDIP GZM) – tylko w aplikacji na komputerze ---- */
+const LV={d:null,on:false,inst:'',cache:{},ids:null,busy:false,last:0,err:'',queue:[]};
+const LVN={'Ch. Batory Dworzec PKP':'Chorzów Batory Dworzec PKP','Ch. Stary Dworzec PKP':'Chorzów Stary Dworzec PKP','Katowice Pl. Wolności':'Katowice Plac Wolności',
+ 'Siemianowice Pl. Skargi':'Siemianowice Plac Skargi','Gliwice':'Gliwice Centrum Przesiadkowe','Nakło Śląskie':'Nakło Śląskie Pałac'};
+const lvName=n=>LVN[n]||n;
+const lvSh=async cmd=>{const r=await LV.d.childProcess.exec(cmd,{timeout:15000});if(r.code!==0)throw new Error('kod '+r.code);return r};
+const lvUrl=u=>'curl -s -L -m 10 -A "Mozilla/5.0" "'+u+'"';
+async function lvStops(){if(LV.ids)return LV.ids;
+ const dir=await LV.d.os.tmpdir(),sep=(await LV.d.os.platform())==='win32'?'\\':'/',f=dir+sep+'planer-gzm-przystanki.json';let txt=null;
+ try{const st=await LV.d.fs.stat(f);if(Date.now()-st.mtimeMs<7*864e5&&st.size>1000)txt=await LV.d.fs.readFile(f,'utf8')}catch(e){}
+ if(!txt){await lvSh(lvUrl('https://sdip.transportgzm.pl/main?command=basicdata&action=mstops')+' -o "'+f+'"');txt=await LV.d.fs.readFile(f,'utf8')}
+ const arr=JSON.parse(txt),ix={};if(!Array.isArray(arr))throw new Error('zły format listy przystanków');
+ arr.forEach(s=>{if(!s||s.id==null||!s.name)return;const k=norm(String(s.name));(ix[k]=ix[k]||[]).push(String(s.id).replace(/\D/g,''))});
+ LV.ids=ix;return ix}
+function lvParse(html,t0){const out=[],doc=new DOMParser().parseFromString(html,'text/html'),pm=tx=>{tx=tx.trim();const m=tx.match(/^(\d+)\s*min/i);if(m)return t0+ +m[1];if(/^(<\s*1|teraz|0\s*min|>>>)/i.test(tx))return t0;return null};
+ doc.querySelectorAll('.line').forEach(el=>{const p=el.parentElement,tm=p&&p.querySelector('.time');if(!tm)return;const pred=pm(tm.textContent);if(pred==null)return;
+  out.push({line:el.textContent.trim().toUpperCase(),pred})});
+ if(!out.length){const L=(doc.body?doc.body.textContent:html).split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  for(let i=2;i<L.length;i++){if(/Odjazdy wg linii/i.test(L[i]))break;const pred=pm(L[i]);if(pred!=null&&/^[A-Z0-9]{1,5}$/i.test(L[i-2]))out.push({line:L[i-2].toUpperCase(),pred})}}
+ return out}
+async function lvStop(name){const ix=await lvStops(),ids=(ix[norm(name)]||[]).slice(0,12);if(!ids.length)return null;const t0=nowM(),all=[];
+ for(let i=0;i<ids.length;i+=4){const part=await Promise.all(ids.slice(i,i+4).map(id=>lvSh(lvUrl('https://sdip.transportgzm.pl/main?command=planner&action=sd&id='+id)).then(r=>lvParse(r.stdout,t0)).catch(()=>[])));part.forEach(p=>all.push(...p))}
+ return all}
+/* pociągi: Portal Pasażera PKP PLK (tablica odjazdów stacji) */
+const PPN={'Bytom':'Bytom','Chorzów Batory':'Chorzów Batory','Chorzów Miasto':'Chorzów Miasto','Chorzów Stary':'Chorzów Stary','Chorzów Uniwersytet':'Chorzów Uniwersytet','Katowice':'Katowice','Gliwice':'Gliwice','Tarnowskie Góry':'Tarnowskie Góry','Nakło Śląskie':'Nakło Śląskie'};
+const ppSid=async name=>{const k='ppsid:'+name;try{const v=localStorage.getItem(k);if(v)return v}catch(e){}
+ const q=encodeURIComponent(name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l').replace(/Ł/g,'L'));
+ const r=await lvSh(lvUrl('https://portalpasazera.pl/KatalogStacji/Index?stacja='+q));const doc=new DOMParser().parseFromString(r.stdout,'text/html');let sid=null;
+ const as=[...doc.querySelectorAll('a[href*="Wyswietlacz?sid="]')];const pick=as.find(a=>norm(a.textContent)===norm(name))||as.find(a=>norm(a.textContent).startsWith(norm(name)))||as[0];
+ if(pick)sid=(pick.getAttribute('href').match(/sid=([^&"']+)/)||[])[1];
+ if(!sid){const m=r.stdout.match(/Wyswietlacz\?sid=([^&"']+)/);if(m)sid=m[1]}
+ if(!sid)throw new Error('brak stacji '+name+' w Portalu Pasażera');try{localStorage.setItem(k,sid)}catch(e){}return sid};
+const hm=v=>{const m=String(v||'').match(/T?(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
+function ppDelay(tr,sch){if(tr.CzyOdwolany===true)return'X';
+ for(const k in tr){if(/opozn/i.test(k)&&!/powod|przyczyn|tekst|opis/i.test(k)){const v=tr[k];const n=typeof v==='number'?v:(typeof v==='string'&&/^-?\d+$/.test(v.trim())?+v:null);if(n!=null)return n}}
+ for(const k in tr){if(/(rzeczyw|progno|aktualn|przewid)/i.test(k)&&/odjazd/i.test(k)){const t=hm(tr[k]);if(t!=null&&sch!=null){let d=t-sch;if(d<-720)d+=1440;return d}}}
+ return null}
+async function ppStation(name){const sid=await ppSid(name),u='https://portalpasazera.pl/Wyswietlacz/PobierzDaneTablicy?s='+sid+'&m=0';
+ const r=await lvSh('curl -s -L -m 12 -A "Mozilla/5.0" -H "Accept: application/json" -H "X-Requested-With: XMLHttpRequest" -d "s='+sid+'&m=0" "'+u+'"');
+ let js;try{js=JSON.parse(r.stdout)}catch(e){try{localStorage.removeItem('ppsid:'+name)}catch(_){}throw new Error('Portal Pasażera nie zwrócił tablicy')}
+ const out=[];(js.Pociagi||[]).forEach(tr=>{const sch=hm(tr.GodzinaOdjazdu||tr.GodzinaPrzyjazdu);if(sch==null)return;const d=ppDelay(tr,sch);out.push({sch,d,nr:String(tr.NumerPociaguWyjazdowy||tr.NumerPociaguWjazdowy||'')})});
+ if(!LV.ppKeys&&js.Pociagi&&js.Pociagi[0])LV.ppKeys=Object.keys(js.Pociagi[0]).join(',');return out}
+function liveQueue(list){if(!LV.on||!isToday()||!list)return;const n=nowM(),names=new Set();
+ list.forEach(c=>c.legs.forEach(l=>{if(l.t==='w'||l.dep<n-2||l.dep>n+90)return;let nm;if(l.t==='k'){if(!PPN[l.from])return;nm='k:'+PPN[l.from]}else nm=lvName(l.from);
+  const c0=LV.cache[nm];if(!c0||Date.now()-c0.at>(l.t==='k'?90000:55000))names.add(nm)}));
+ if(!names.size||LV.busy)return;LV.busy=true;liveStatus();
+ (async()=>{let any=false;for(const nm of [...names].slice(0,10)){try{const deps=nm.startsWith('k:')?await ppStation(nm.slice(2)):await lvStop(nm);LV.cache[nm]={at:Date.now(),deps};any=true;LV.err=''}catch(e){LV.cache[nm]={at:Date.now(),deps:null};LV.err=String(e.message||e).slice(0,80)}}
+  LV.busy=false;LV.last=Date.now();liveStatus();if(any)render()})()}
+function liveFor(l){if(!LV.on||l.t==='w'||!isToday())return null;
+ if(l.t==='k'){const c=PPN[l.from]&&LV.cache['k:'+PPN[l.from]];if(!c||!c.deps)return null;let b=null;for(const d of c.deps){if(Math.abs(d.sch-l.dep)<=1&&d.d!=null){b=d.d;break}}return b}
+ const c=LV.cache[lvName(l.from)];if(!c||!c.deps)return null;const L=String(l.line).toUpperCase();let best=null;
+ for(const d of c.deps){if(d.line!==L)continue;const dl=d.pred-l.dep;if(dl<-3||dl>20)continue;if(best==null||Math.abs(dl)<Math.abs(best))best=dl}return best}
+function liveNum(l){const d=liveFor(l);return typeof d==='number'?d:0}
+function realArr(l){const d=liveNum(l);return d>0?`<span class="dl late" title="Rzeczywisty przyjazd z uwzględnieniem opóźnienia na żywo">przyj. ${fmt(l.arr+d)}</span>`:''}
+function realEnd(c){let d=0;for(let i=c.legs.length-1;i>=0;i--){if(c.legs[i].t!=='w'){d=liveNum(c.legs[i]);break}}return d>0?`<span class="dl late" title="Rzeczywisty przyjazd z uwzględnieniem opóźnienia na żywo">przyjazd ${fmt(c.e+d)}</span>`:''}
+function liveTag(l){const d=liveFor(l);if(d==null)return'';const src=l.t==='k'?'Portal Pasażera PKP PLK':'tablice SDIP GZM';
+ if(d==='X')return`<span class="dl late" title="${src}">odwołany</span>`;
+ return`<span class="dl ${d>=3?'late':d>0?'warn':'ok'}" title="Opóźnienie wg: ${src}">${d>0?'+'+d+' min':d<0?'wcześniej '+(-d)+' min':'o czasie'}</span>`}
+function liveStatus(st){const el=$('#live');if(!el)return;let h='';
+ if(LV.on)h=`<span class="lvon">● na żywo</span> ${LV.busy?'pobieram opóźnienia…':LV.last?'opóźnienia z '+fmt(nowM()-Math.round((Date.now()-LV.last)/60000))+(LV.err?' · błąd: '+esc(LV.err):''):'opóźnienia pojawią się przy najbliższych autobusach, tramwajach i pociągach'}`;
+ else if(LV.d&&LV.d.childProcess)h=st==='denied'?`Opóźnienia na żywo wyłączone <button class="tg" data-lv="manage">Uprawnienia</button>`:st==='unavailable'?'Opóźnienia na żywo niedostępne na tym koncie':`<button class="tg" data-lv="enable">Włącz opóźnienia na żywo</button>`;
+ else if(LV.inst==='available')h=`<button class="tg" data-lv="install">Zainstaluj jako aplikację – opóźnienia na żywo</button>`;
+ else if(LV.inst==='installed')h=`<button class="tg" data-lv="open">Otwórz aplikację z opóźnieniami na żywo</button>`;
+ else h='Opóźnienia na żywo działają tylko w planerze zainstalowanym z aplikacji Claude na komputerze; tutaj pokazuję sam rozkład.';
+ el.innerHTML=h}
+function lvIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#d93a26';g.beginPath();g.roundRect?g.roundRect(0,0,256,256,56):g.rect(0,0,256,256);g.fill();
+ g.fillStyle='#fff';g.font='bold 120px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('91',128,118);g.fillStyle='#ffd84d';g.fillRect(48,186,160,22);return c.toDataURL('image/png')}
+$('#live').addEventListener('click',async e=>{const b=e.target.closest('[data-lv]');if(!b)return;const a=b.dataset.lv,d=LV.d;
+ try{if(a==='install'){const r=await d.install.request();LV.inst=r==='installed'?'installed':LV.inst;liveStatus()}
+  else if(a==='open'){await d.install.open()}
+  else if(a==='manage'){await d.permissions.manage();const st=await d.permissions.state('full-access');if(st==='granted'){LV.on=true;render()}liveStatus(st)}
+  else if(a==='enable'){const r=await d.permissions.request(['full-access']);if(r['full-access']==='granted'){LV.on=true;liveStatus();render()}else liveStatus(r['full-access'])}}catch(err){$('#live').textContent='Nie udało się: '+String(err.message||err).slice(0,80)}});
+liveStatus();
+(async()=>{try{const d=window.claude&&claude.use?await claude.use('desktop'):null;LV.d=d;
+ if(d&&d.childProcess){d.app.dock.setIcon(lvIcon()).catch(()=>{});const st=await d.permissions.state('full-access').catch(()=>'unavailable');if(st==='granted'){LV.on=true;render()}liveStatus(st)}
+ else{LV.inst=d&&d.install?await d.install.state().catch(()=>'unavailable'):'unavailable';liveStatus()}}catch(e){liveStatus()}})();
+setInterval(()=>{if(LV.on&&!S.follow)render()},60000);
+render();setInterval(()=>{if(S.follow)render()},30000);
+}
+</script>
+<script>
+/* Aplikacja: rejestracja odświeżania i automatyczne przeładowanie, gdy na serwerze jest nowa wersja */
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
+ navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,10*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()})}).catch(()=>{});
+}
+</script>
+</body>
+</html>
