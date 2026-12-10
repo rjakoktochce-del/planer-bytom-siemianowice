@@ -218,7 +218,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 22:00 (pojazdy na żywo – czynaczas.pl)</small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 22:15 (opóźnienia na żywo także na telefonie)</small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -1056,7 +1056,27 @@ function lvParse(html,t0){const out=[],doc=new DOMParser().parseFromString(html,
  if(!out.length){const L=(doc.body?doc.body.textContent:html).split(/\n+/).map(x=>x.trim()).filter(Boolean);
   for(let i=2;i<L.length;i++){if(/Odjazdy wg linii/i.test(L[i]))break;const pred=pm(L[i]);if(pred!=null&&/^[A-Z0-9]{1,5}$/i.test(L[i-2]))out.push({line:L[i-2].toUpperCase(),pred,dest:L[i-1]})}}
  return out}
-async function lvStop(name){const ix=await lvStops(),ids=(ix[akey(name)]||[]).slice(0,12);if(!ids.length)return null;const t0=nowM(),all=[];
+/* Pośrednik planer-opoznienia.vercel.app: tablice SDIP dostępne dla przeglądarki (także na telefonie) */
+const PX='https://planer-opoznienia.vercel.app';
+const SIDM={'Rozbark Siemianowicka':[2640,2642],'Rozbark Obwodnica':[11206,11207],'Brzeziny Śl. Stare Osiedle':[4641,4642],'Brzeziny Śl. Harcerska':[346,347],
+ 'Michałkowice Pl. 11 Listopada':[5318,5319],'Michałkowice Urząd Miasta':[1673,1674],'Siemianowice Nowy Świat':[1894,1895],'Michałkowice Kościelna':[1668,1669],
+ 'Rozbark Zakłady Orzeł Biały':[4640],'Rozbark Park Przemysłowy':[11201],'Michałkowice Bytomska Ogródki':[5321],'Michałkowice Bytomska':[1681],'Siemianowice Michałkowicka':[2986,2987],
+ 'Bytom Pogoda':[2369],'Bytom Plac Sobieskiego':[2299],'Bytom Strzelców Bytomskich':[2815],'Bytom Zamłynie':[3451,11602,11603],'Szombierki Kościół':[2943,2945],
+ 'Bytom Dworzec':[3554,3560,3566],'Siemianowice Śląska':[5151],'Siemianowice Rynek':[39],'Dąbrówka Wielka':[553,554],'Brzeziny Śląskie':[348,349],'Bańgów Zachodnia':[122,123]};
+let PXI=null;
+async function pxIds(name){if(!PXI){PXI={};for(const k in SIDM)PXI[akey(k)]=new Set(SIDM[k]);
+  try{const c=new AbortController();setTimeout(()=>c.abort(),8000);const j=await (await fetch(PX+'/rozklad.json',{signal:c.signal})).json();
+   (j.days&&j.days.w||[]).forEach(([m,l,f])=>{for(let i=0;i<f.length;i+=3){const sid=f[i+2],n=j.nodes[f[i]];if(sid>0&&n){const k=akey(n);(PXI[k]=PXI[k]||new Set()).add(sid)}}})}catch(e){}}
+ return [...(PXI[akey(name)]||[])].slice(0,14)}
+function pxParse(html,t0){const out=[],doc=new DOMParser().parseFromString(html,'text/html');
+ doc.querySelectorAll('tr').forEach(tr=>{const td=[...tr.querySelectorAll('td')].map(x=>x.textContent.trim());if(td.length<3)return;const tx=td[td.length-1];
+  const m=tx.match(/^(\d+)\s*min/i);let pred=null;if(m)pred=t0+ +m[1];else if(/^(<\s*1|teraz|0\s*min|>>>)/i.test(tx))pred=t0;if(pred==null)return;
+  out.push({line:td[0].toUpperCase(),dest:td[1]||'',pred})});return out}
+async function lvStop(name){if(LV.mode==='proxy'){const ids=await pxIds(name);if(!ids.length)return null;const t0=nowM(),all=[];
+  for(let i=0;i<ids.length;i+=4){const part=await Promise.all(ids.slice(i,i+4).map(id=>fetch(PX+'/api/sdip?id='+id).then(r=>r.ok?r.text():'').then(h=>pxParse(h,t0)).catch(()=>[])));part.forEach(p=>all.push(...p))}
+  return all}
+ return lvStopDesk(name)}
+async function lvStopDesk(name){const ix=await lvStops(),ids=(ix[akey(name)]||[]).slice(0,12);if(!ids.length)return null;const t0=nowM(),all=[];
  for(let i=0;i<ids.length;i+=4){const part=await Promise.all(ids.slice(i,i+4).map(id=>lvSh(lvUrl('https://sdip.transportgzm.pl/main?command=planner&action=sd&id='+id)).then(r=>lvParse(r.stdout,t0)).catch(()=>[])));part.forEach(p=>all.push(...p))}
  return all}
 /* pociągi: Portal Pasażera PKP PLK (tablica odjazdów stacji) */
@@ -1079,7 +1099,7 @@ async function ppStation(name){const sid=await ppSid(name),u='https://portalpasa
  const out=[];(js.Pociagi||[]).forEach(tr=>{const sch=hm(tr.GodzinaOdjazdu||tr.GodzinaPrzyjazdu);if(sch==null)return;const d=ppDelay(tr,sch);out.push({sch,d,nr:String(tr.NumerPociaguWyjazdowy||tr.NumerPociaguWjazdowy||'')})});
  if(!LV.ppKeys&&js.Pociagi&&js.Pociagi[0])LV.ppKeys=Object.keys(js.Pociagi[0]).join(',');return out}
 function liveQueue(list){if(!LV.on||!isToday()||!list)return;const n=nowM(),names=new Set();
- list.forEach(c=>c.legs.forEach(l=>{if(l.t==='w'||l.dep<n-2||l.dep>n+90)return;let nm;if(l.t==='k'){if(!PPN[l.from])return;nm='k:'+PPN[l.from]}else nm=lvName(l.from);
+ list.forEach(c=>c.legs.forEach(l=>{if(l.t==='w'||l.dep<n-2||l.dep>n+90)return;let nm;if(l.t==='k'){if(!PPN[l.from]||LV.mode==='proxy')return;nm='k:'+PPN[l.from]}else nm=lvName(l.from);
   const c0=LV.cache[nm];if(!c0||Date.now()-c0.at>(l.t==='k'?90000:55000))names.add(nm)}));
  if(!names.size||LV.busy)return;LV.busy=true;liveStatus();
  (async()=>{let any=false;for(const nm of [...names].slice(0,10)){try{const deps=nm.startsWith('k:')?await ppStation(nm.slice(2)):await lvStop(nm);LV.cache[nm]={at:Date.now(),deps};any=true;LV.err=''}catch(e){LV.cache[nm]={at:Date.now(),deps:null};LV.err=String(e.message||e).slice(0,80)}}
@@ -1088,7 +1108,7 @@ function liveQueue(list){if(!LV.on||!isToday()||!list)return;const n=nowM(),name
 async function liveStopData(n){const res={bus:null,rail:null},rk=n===BY?'Bytom':PPN[n];
  const get=async(key,fn,ttl)=>{const c=LV.cache[key];if(c&&Date.now()-c.at<ttl)return c.deps;let deps=null;try{deps=await fn()}catch(e){deps=null}LV.cache[key]={at:Date.now(),deps};return deps};
  if(n!==rk||n===BY)res.bus=await get(lvName(n),()=>lvStop(lvName(n)),55000);
- if(rk)res.rail=await get('k:'+rk,()=>ppStation(rk),90000);return res}
+ if(rk&&LV.mode!=='proxy')res.rail=await get('k:'+rk,()=>ppStation(rk),90000);return res}
 function schedNear(n,line,pred){let best=null;for(const tr of tripsFor(S.day)){if(String(tr.line).toUpperCase()!==line)continue;
   for(const x of tr.st){if(x[0]!==n)continue;const d=pred-x[1];if(d>=-3&&d<=20&&(best==null||Math.abs(d)<Math.abs(pred-best)))best=x[1]}}return best}
 function livePopHtml(n,D){const now=nowM();let h='';
@@ -1110,24 +1130,26 @@ function liveTag(l){const d=liveFor(l);if(d==null)return'';const src=l.t==='k'?'
  if(d==='X')return`<span class="dl late" title="${src}">odwołany</span>`;
  return`<span class="dl ${d>=3?'late':d>0?'warn':'ok'}" title="Opóźnienie wg: ${src}">${d>0?'+'+d+' min':d<0?'wcześniej '+(-d)+' min':'o czasie'}</span>`}
 function liveStatus(st){const el=$('#live');if(!el)return;let h='';
- if(LV.on)h=`<span class="lvon">● na żywo</span> ${LV.busy?'pobieram opóźnienia…':LV.last?'opóźnienia z '+fmt(nowM()-Math.round((Date.now()-LV.last)/60000))+(LV.err?' · błąd: '+esc(LV.err):''):'opóźnienia pojawią się przy najbliższych autobusach, tramwajach i pociągach'}`;
+ if(LV.on)h=`<span class="lvon">● na żywo${LV.mode==='proxy'?' (autobusy i tramwaje)':''}</span> ${LV.busy?'pobieram opóźnienia…':LV.last?'opóźnienia z '+fmt(nowM()-Math.round((Date.now()-LV.last)/60000))+(LV.err?' · błąd: '+esc(LV.err):''):'opóźnienia pojawią się przy najbliższych autobusach, tramwajach i pociągach'}`;
  else if(LV.d&&LV.d.childProcess)h=st==='denied'?`Opóźnienia na żywo wyłączone <button class="tg" data-lv="manage">Uprawnienia</button>`:st==='unavailable'?'Opóźnienia na żywo niedostępne na tym koncie':`<button class="tg" data-lv="enable">Włącz opóźnienia na żywo</button>`;
  else if(LV.inst==='available')h=`<button class="tg" data-lv="install">Zainstaluj jako aplikację – opóźnienia na żywo</button>`;
  else if(LV.inst==='installed')h=`<button class="tg" data-lv="open">Otwórz aplikację z opóźnieniami na żywo</button>`;
- else h='Opóźnienia i odjazdy na żywo działają tylko w planerze zainstalowanym z aplikacji Claude na komputerze; tutaj pokazuję sam rozkład.';
+ else h='Dane na żywo: w aplikacji planera z adresu rjakoktochce-del.github.io/planer-bytom-siemianowice (także na telefonie) albo w aplikacji Claude na komputerze. Tutaj pokazuję sam rozkład.';
  el.innerHTML=h}
 function lvIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#d93a26';g.beginPath();g.roundRect?g.roundRect(0,0,256,256,56):g.rect(0,0,256,256);g.fill();
  g.fillStyle='#fff';g.font='bold 120px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('91',128,118);g.fillStyle='#ffd84d';g.fillRect(48,186,160,22);return c.toDataURL('image/png')}
 $('#live').addEventListener('click',async e=>{const b=e.target.closest('[data-lv]');if(!b)return;const a=b.dataset.lv,d=LV.d;
  try{if(a==='install'){const r=await d.install.request();LV.inst=r==='installed'?'installed':LV.inst;liveStatus()}
   else if(a==='open'){await d.install.open()}
-  else if(a==='manage'){await d.permissions.manage();const st=await d.permissions.state('full-access');if(st==='granted'){LV.on=true;render()}liveStatus(st)}
-  else if(a==='enable'){const r=await d.permissions.request(['full-access']);if(r['full-access']==='granted'){LV.on=true;liveStatus();render()}else liveStatus(r['full-access'])}}catch(err){$('#live').textContent='Nie udało się: '+String(err.message||err).slice(0,80)}});
+  else if(a==='manage'){await d.permissions.manage();const st=await d.permissions.state('full-access');if(st==='granted'){LV.on=true;LV.mode='desktop';render()}liveStatus(st)}
+  else if(a==='enable'){const r=await d.permissions.request(['full-access']);if(r['full-access']==='granted'){LV.on=true;LV.mode='desktop';liveStatus();render()}else liveStatus(r['full-access'])}}catch(err){$('#live').textContent='Nie udało się: '+String(err.message||err).slice(0,80)}});
 liveStatus();
 (async()=>{try{const d=window.claude&&claude.use?await claude.use('desktop'):null;LV.d=d;
- if(d&&d.childProcess){d.app.dock.setIcon(lvIcon()).catch(()=>{});const st=await d.permissions.state('full-access').catch(()=>'unavailable');if(st==='granted'){LV.on=true;render()}liveStatus(st)}
+ if(d&&d.childProcess){d.app.dock.setIcon(lvIcon()).catch(()=>{});const st=await d.permissions.state('full-access').catch(()=>'unavailable');if(st==='granted'){LV.on=true;LV.mode='desktop';render()}liveStatus(st)}
  else{LV.inst=d&&d.install?await d.install.state().catch(()=>'unavailable'):'unavailable';liveStatus()}}catch(e){liveStatus()}})();
 setInterval(()=>{if(LV.on&&!S.follow)render()},60000);
+(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const r=await fetch(PX+'/api/sdip',{signal:c.signal,cache:'no-store'});
+ if(r.ok&&(await r.text()).trim()==='ok'&&!LV.on){LV.mode='proxy';LV.on=true;liveStatus();render()}}catch(e){}})();
 render();setInterval(()=>{if(S.follow)render()},30000);
 }
 </script>
