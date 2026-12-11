@@ -222,7 +222,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 11.12.2026, 10:50 · <span id="rzinfo"></span></small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 11.12.2026, 11:10 · <span id="rzinfo"></span></small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -1072,8 +1072,15 @@ function showPop(mapEl,n){mapEl.querySelectorAll('.pop').forEach(x=>x.remove());
  d.forEach(o=>{if(o.dir==='o')o.dir='o:'+o.to});const ends=[...new Set(d.filter(o=>o.dir.startsWith('o:')).map(o=>o.dir))].sort((a,b)=>/Szombierki/.test(b)-/Szombierki/.test(a));const body=sec('b','W stronę Bytomia')+sec('s','W stronę Siemianowic')+ends.map(k=>sec(k,'W stronę: '+sh(k.slice(2)))).join('');
  const p=document.createElement('div');p.className='pop';p.setAttribute('role','dialog');
  p.innerHTML=`<div class="ph"><b>${esc(n)}</b><button type="button" class="px" aria-label="Zamknij">×</button></div><p class="pn">Od ${fmt(S.t)} · ${DAYN[S.day]} · ${czA(n)}</p>${popRoutes(n)}${body||'<p class="pn">Brak kolejnych odjazdów z tego przystanku.</p>'}${popAll(n)}${RJ[n]?`<p class="pn" style="margin-top:8px"><a href="https://rj.transportgzm.pl/v2/rozklady/przystanek/stop/${RJ[n]}/" target="_blank" rel="noopener">Pełny rozkład przystanku – wszystkie linie ↗</a></p>`:''}`;
- p.style.left='50%';p.style.transform='translateX(-50%)';if(y>45)p.style.bottom=(100-y+3)+'%';else p.style.top=(y+3)+'%';
+ const mob=matchMedia('(max-width:640px)').matches;
+ if(mob){p.style.left='50%';p.style.transform='translateX(-50%)';if(y>45)p.style.bottom=(100-y+3)+'%';else p.style.top=(y+3)+'%'}
  mapEl.appendChild(p);
+ if(!mob){const place=()=>{const mr=mapEl.getBoundingClientRect(),br=btn.getBoundingClientRect(),hdr=76,topL=Math.max(mr.top,hdr),botL=Math.min(mr.bottom,innerHeight-8),
+   below=botL-br.bottom-10,above=br.top-topL-10,w=Math.min(300,mr.width*0.94),useBelow=below>=Math.min(above,260)||below>=above;
+   const room=Math.max(150,Math.min(useBelow?below:above,460));p.style.maxHeight=room+'px';p.style.transform='none';p.style.width=w+'px';
+   p.style.left=Math.max(4,Math.min(br.left+br.width/2-mr.left-w/2,mr.width-w-4))+'px';
+   if(useBelow){p.style.bottom='auto';p.style.top=(br.bottom-mr.top+10)+'px'}else{p.style.top='auto';p.style.bottom=(mr.bottom-br.top+10)+'px'}};
+  place();p._place=place}
  if(matchMedia('(max-width:640px)').matches){const r=btn.getBoundingClientRect();try{window.scrollBy({top:r.top-innerHeight*0.22,behavior:'smooth'})}catch(e){window.scrollBy(0,r.top-innerHeight*0.22)}}
  if(LV.on&&isToday()){const lv=document.createElement('div');lv.className='plive';lv.innerHTML='<p class="pn">● pobieram odjazdy na żywo…</p>';
   const ph=p.querySelector('.pn');ph.after(lv);liveStopData(n).then(D=>{if(lv.isConnected)lv.innerHTML=livePopHtml(n,D)}).catch(()=>{if(lv.isConnected)lv.innerHTML='<p class="pn">Nie udało się pobrać danych na żywo.</p>'})}
