@@ -222,7 +222,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 10.12.2026, 23:40 · <span id="rzinfo"></span></small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 11.12.2026, 10:30 · <span id="rzinfo"></span></small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -986,10 +986,10 @@ function renderAny(){
  if(document.activeElement!==$('#aFrom'))$('#aFrom').value=S.af;if(document.activeElement!==$('#aTo'))$('#aTo').value=S.at;
  $('#ttl').innerHTML=`${esc(S.af||'Skąd?')} → ${esc(S.at||'Dokąd?')}<small>dowolna trasa w metropolii GZM i Kolejach Śląskich</small>`;
  $('#stat').textContent=`${S.mode==='dep'?'odjazd od':'przyjazd do'} ${fmt(S.t)} · ${DAYN[S.day]}`+(siecNet()?` · pełna sieć: ${SIEC.nodes.length} przystanków`:SIEC.loading?' · wczytuję pełną sieć przystanków…':SIEC.err?' · pełna sieć niedostępna – korzystam z przystanków z mapy':'');
+ if(!siecNet())loadSiec(S.day).then(ok=>{if(ok&&S.dir==='x')render()});
  const a=S.af.trim(),b=S.at.trim(),rec=S.rec.map(([x,y])=>`<button type="button" data-rec="${esc(x)}|${esc(y)}">${esc(x)} → ${esc(y)}</button>`).join('');
  if(!a||!b){$('#other').innerHTML=`<h2>Wpisz przystanek początkowy i docelowy</h2><p class="note" style="margin:0">Dowolny przystanek autobusowy, tramwajowy lub trolejbusowy ZTM w metropolii albo stacja Kolei Śląskich, np. „Bytom Szombierki Kościół” → „Nakło Śląskie”. Podpowiedzi obejmują przystanki ZTM w Bytomiu, Tarnowskich Górach, Nakle Śląskim, Siemianowicach, Chorzowie, Gliwicach, główne przystanki Katowic i stacje KŚ w tych miastach; możesz też wpisać każdą inną nazwę.</p>${rec?`<p class="note">Ostatnio szukane:</p><div class="recent">${rec}</div>`:''}`;return}
  const corridor=(isBy(a)&&isSiem(b))||(isSiem(a)&&isBy(b));
- if(!siecNet())loadSiec(S.day).then(ok=>{if(ok&&S.dir==='x')render()});
  const sa=siecNet()&&resolveSiec(a),sb=siecNet()&&resolveSiec(b),useS=!!(sa&&sb);
  const ra=useS?sa:resolvePlace(a),rb=useS?sb:resolvePlace(b);let inapp='';
  if(ra&&rb){const Rz=cityRoutes(ra.nodes,rb.nodes,S.t,S.day,S.mode,useS?siecNet():null);liveQueue(Rz.show);
