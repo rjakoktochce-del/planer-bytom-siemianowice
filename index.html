@@ -222,7 +222,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
  <button class="btn" data-sh="-60">‹ Wcześniej</button><button class="btn" data-sh="60">Później ›</button>
  <nav class="seg" aria-label="Rodzaj dnia"><button data-day="w">Pn–pt</button><button data-day="s">Sob</button><button data-day="n">Nd/św.</button></nav>
 </div>
-<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 11.12.2026, 10:30 · <span id="rzinfo"></span></small></div>
+<div class="stat"><span id="stat"></span><button class="tg" id="hc"></button><span id="live" aria-live="polite"></span><small style="flex-basis:100%;color:var(--mute)">Wersja planera: 11.12.2026, 10:50 · <span id="rzinfo"></span></small></div>
 <form class="any" id="any" autocomplete="off">
  <label class="ac">Skąd<input id="aFrom" placeholder="np. Szombierki Kościół" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox"></ul></label>
  <button type="button" class="btn sw" id="aSwap" aria-label="Zamień skąd i dokąd">⇅</button>
@@ -946,6 +946,8 @@ function resolveSiec(q){if(!SIEC.key)return null;const raw=String(q).trim(),k=ak
  if(/\(stacja ks\)/i.test(norm(raw))){const n=SIEC.key[k+'§ks'];if(n)return{nodes:[n],exact:true}}
  if(SIEC.key[k])return{nodes:[SIEC.key[k]],exact:true};
  const hub=(HUB[k]||[]).map(x=>SIEC.key[akey(x)]||SIEC.key[akey(x)+'§ks']).filter(Boolean);if(hub.length)return{nodes:hub,exact:true};
+ const cc=CITYC.find(c=>akey(c[0])===k);
+ if(cc){const L=SIEC.nodes.filter(x=>SIEC.city[x[0]]===cc[0]).map(x=>[x[0],Math.hypot(x[1]-cc[1],(x[2]-cc[2])*0.64)]).sort((p,q)=>p[1]-q[1]).slice(0,25).map(x=>x[0]);if(L.length)return{nodes:L,exact:true}}
  const pre=Object.keys(SIEC.key).filter(x=>x.startsWith(k));if(pre.length===1)return{nodes:[SIEC.key[pre[0]]],exact:true};return null}
 function cityRoutes(src,dst,T0,day,mode,NT=null){const res=[],seen=new Set();let t=mode==='dep'?T0:T0-180;const tEnd=mode==='dep'?T0+240:T0;
  for(let it=0;it<(NT?10:14)&&t<tEnd;it++){const js=raptor(src,dst,t,day,3,NT);if(!js.length)break;let nextT=1e9;
