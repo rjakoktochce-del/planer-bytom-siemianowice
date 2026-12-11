@@ -922,7 +922,7 @@ function raptor(src,dst,T0,day,R=3,NT=null){const trips=NT?NT.trips:tripsFor(day
   out.push(legs)}
  return out}
 /* ---- pełna sieć ZTM GZM + KŚ (siec-*.json z serwera planer-opoznienia) dla „Dowolnej trasy” ---- */
-const SIEC={day:null,trips:null,nodes:null,key:null,nb:null,sid:null,loading:null,err:'',failAt:0};
+const SIEC=window.SIECDBG={day:null,trips:null,nodes:null,key:null,nb:null,sid:null,loading:null,err:'',failAt:0};
 const CITYC=[['Bytom',50.348,18.918],['Piekary Śląskie',50.384,18.948],['Siemianowice Śląskie',50.31,19.03],['Chorzów',50.298,18.955],['Katowice',50.255,19.02],['Tarnowskie Góry',50.445,18.86],
  ['Nakło Śląskie',50.432,18.91],['Radzionków',50.40,18.90],['Świętochłowice',50.296,18.915],['Ruda Śląska',50.285,18.86],['Czeladź',50.322,19.075],['Sosnowiec',50.286,19.11],['Mikołów',50.168,18.905],
  ['Zabrze',50.31,18.79],['Wojkowice',50.365,19.04],['Będzin',50.33,19.125],['Świerklaniec',50.44,18.94],['Mysłowice',50.235,19.135],['Bobrowniki',50.38,19.0]];
